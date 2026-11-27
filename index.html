@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050806">
-  <meta name="description" content="Compare true unit prices, decode offers, spot marketing tricks, and make every rupee count.">
+  <meta name="description" content="Compare true prices, track deals, audit quotes, estimate ownership costs, and make every rupee count.">
   <title>Smart Buyer: Best Deal Finder</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -265,6 +265,26 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .cart-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(110, 231, 183, .13); border-radius: 11px; padding: 10px 12px; background: rgba(3, 10, 6, .42); }
 .cart-remove { border: 1px solid rgba(251, 113, 133, .2); border-radius: 8px; padding: 6px 9px; color: #fda4af; background: rgba(251, 113, 133, .06); font-size: .65rem; font-weight: 750; cursor: pointer; }
 .cart-remove:hover { border-color: rgba(251, 113, 133, .5); background: rgba(251, 113, 133, .13); }
+.watch-row { display: flex; align-items: center; gap: 8px; }
+.watch-select { min-width: 0; flex: 1; border: 1px solid rgba(110, 231, 183, .13); border-radius: 11px; padding: 10px 12px; text-align: left; color: #e7f2eb; background: rgba(3, 10, 6, .42); cursor: pointer; }
+.watch-select:hover, .watch-select.selected { border-color: rgba(52, 211, 153, .52); background: rgba(16, 185, 129, .08); }
+.price-chart { display: block; width: 100%; height: auto; min-height: 150px; }
+.quote-area { min-height: 108px; resize: vertical; font-family: var(--body); line-height: 1.55; }
+.audit-flag { border: 1px solid rgba(110, 231, 183, .15); border-radius: 10px; padding: 10px 12px; color: #cbd9cf; background: rgba(3, 10, 6, .4); font-size: .7rem; line-height: 1.55; }
+.audit-flag.medium { border-color: rgba(251, 191, 36, .3); color: #fde68a; background: rgba(251, 191, 36, .055); }
+.audit-flag.low { color: #aab9af; }
+.chat-log { display: flex; min-height: 260px; max-height: 430px; flex-direction: column; gap: 10px; overflow-y: auto; border: 1px solid rgba(110, 231, 183, .12); border-radius: 13px; padding: 12px; background: rgba(3, 10, 6, .35); }
+.chat-bubble { max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid rgba(110, 231, 183, .14); border-radius: 13px; padding: 11px 13px; color: #d3e2d8; background: rgba(7, 20, 13, .78); font-size: .76rem; line-height: 1.65; }
+.chat-bubble.user { align-self: flex-end; border-color: rgba(52, 211, 153, .32); color: #e8fff3; background: rgba(16, 185, 129, .13); }
+.chat-bubble.assistant { align-self: flex-start; }
+.ai-output { min-height: 92px; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid rgba(110, 231, 183, .12); border-radius: 11px; padding: 12px; color: #cfddd3; background: rgba(3, 10, 6, .42); font-size: .75rem; line-height: 1.65; }
+.ai-output:empty::before { color: #6f8376; content: "AI review will appear here."; }
+.file-input { display: block; width: 100%; color: #aebfb4; font-size: .72rem; }
+.file-input::file-selector-button { margin-right: 10px; border: 1px solid rgba(110, 231, 183, .2); border-radius: 8px; padding: 8px 10px; color: #d8eee0; background: rgba(16, 185, 129, .09); font: inherit; font-weight: 700; cursor: pointer; }
+.action-button:disabled { transform: none; opacity: .58; cursor: wait; }
+.spec-table th { padding: 8px; color: #94a99b; text-align: left; font-size: .65rem; font-weight: 750; }
+.spec-table td { min-width: 100px; padding: 5px 8px; }
+.spec-table td:first-child { min-width: 150px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
@@ -291,6 +311,32 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   ];
   let cartItems = defaultCartItems.map((item) => ({ ...item }));
   let nextCartItemId = 4;
+  const watchStorageKey = "smart-buyer-price-watch-v1";
+  let watchlist = [];
+  let selectedWatchId = null;
+  let watchStorageWarning = "";
+  let marketplacePotentialSavings = 0;
+  let couponPotentialSavings = 0;
+  let aiChatMessages = [];
+  let aiChatGeneration = 0;
+  let aiQuoteGeneration = 0;
+  let aiNegotiationGeneration = 0;
+
+  function createDefaultWatchlist() {
+    return [{
+      id: "sample-headphones",
+      name: "Wireless headphones",
+      store: "Electronics store",
+      url: "",
+      current: 7799,
+      target: 7500,
+      history: [
+        { date: "2026-09-01", price: 8999 },
+        { date: "2026-10-10", price: 8499 },
+        { date: "2026-11-27", price: 7799 }
+      ]
+    }];
+  }
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -565,6 +611,583 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     else if (tooManyWants) setText("cartWarningText", "Wants are over 30% of your cart. Check which extras matter most before checkout.");
   }
 
+  function loadWatchlist() {
+    let saved;
+    try {
+      saved = window.localStorage.getItem(watchStorageKey);
+    } catch (error) {
+      console.error("Could not read the local price watchlist:", error);
+      watchStorageWarning = "This browser blocked local storage; watchlist changes may not persist.";
+      return createDefaultWatchlist();
+    }
+    if (!saved) return createDefaultWatchlist();
+    try {
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) throw new TypeError("Saved watchlist is not a list.");
+      const validItems = parsed.filter((item) =>
+        item && typeof item.id === "string" && typeof item.name === "string" &&
+        Number.isFinite(Number(item.current)) && Number.isFinite(Number(item.target)) &&
+        Array.isArray(item.history)
+      ).map((item) => ({
+        id: item.id,
+        name: item.name.slice(0, 80),
+        store: typeof item.store === "string" ? item.store.slice(0, 50) : "",
+        url: typeof item.url === "string" && /^https?:\/\//i.test(item.url) ? item.url : "",
+        current: Math.max(0, Number(item.current)),
+        target: Math.max(0, Number(item.target)),
+        history: item.history.filter((point) => point && Number.isFinite(Number(point.price)) && typeof point.date === "string")
+          .slice(-50).map((point) => ({ date: point.date, price: Math.max(0, Number(point.price)) }))
+      }));
+      if (validItems.length !== parsed.length) throw new TypeError("Some saved watchlist items are invalid.");
+      return validItems;
+    } catch (error) {
+      console.error("Could not parse the local price watchlist:", error);
+      watchStorageWarning = "Saved watchlist data could not be read; the sample list was restored.";
+      return createDefaultWatchlist();
+    }
+  }
+
+  function saveWatchlist() {
+    try {
+      window.localStorage.setItem(watchStorageKey, JSON.stringify(watchlist));
+      return true;
+    } catch (error) {
+      console.error("Could not save the local price watchlist:", error);
+      showToast("Watchlist could not be saved in this browser. Check storage settings.");
+      return false;
+    }
+  }
+
+  function notifyPriceTarget(product) {
+    if (product.current > product.target || !("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const notice = new Notification(`${product.name} reached your target`, {
+        body: `Recorded price ${formatMoney(product.current)} · target ${formatMoney(product.target)}`
+      });
+      notice.addEventListener("click", () => window.focus(), { once: true });
+    } catch (error) {
+      console.error("Could not display a price target notification:", error);
+    }
+  }
+
+  async function enablePriceNotifications() {
+    if (!("Notification" in window)) {
+      showToast("This browser does not support desktop notifications.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      showToast("Open the hosted app over HTTPS to enable browser notifications.");
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      showToast(permission === "granted"
+        ? "On-device alerts are enabled while the app is open."
+        : "Notifications were not enabled. You can still see target alerts in the app.");
+    } catch (error) {
+      console.error("Could not request notification permission:", error);
+      showToast("The browser could not enable notifications. Check its site permissions.");
+    }
+  }
+
+  function svgNode(name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    return node;
+  }
+
+  function renderPriceChart(product) {
+    const chart = byId("priceHistoryChart");
+    chart.replaceChildren();
+    const points = product ? product.history.slice(-20) : [];
+    byId("chartEmpty").hidden = points.length > 1;
+    const title = svgNode("title", {});
+    title.textContent = product ? `Observed price history for ${product.name}` : "No product selected";
+    chart.append(title);
+    if (points.length < 2) return;
+
+    const width = 640;
+    const height = 220;
+    const padding = { top: 18, right: 24, bottom: 34, left: 76 };
+    const values = points.map((point) => point.price);
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+    const spread = Math.max(maxValue - minValue, Math.max(maxValue * 0.08, 1));
+    const low = Math.max(0, minValue - spread * 0.15);
+    const high = maxValue + spread * 0.15;
+    const plotWidth = width - padding.left - padding.right;
+    const plotHeight = height - padding.top - padding.bottom;
+    const xAt = (index) => padding.left + (index / (points.length - 1)) * plotWidth;
+    const yAt = (value) => padding.top + ((high - value) / (high - low)) * plotHeight;
+    [0, 0.5, 1].forEach((ratio) => {
+      const y = padding.top + plotHeight * ratio;
+      chart.append(svgNode("line", { x1: padding.left, y1: y, x2: width - padding.right, y2: y, stroke: "rgba(167,243,208,.12)", "stroke-width": 1 }));
+      const axis = svgNode("text", { x: padding.left - 10, y: y + 4, fill: "#82968a", "font-size": 11, "text-anchor": "end" });
+      axis.textContent = formatMoney(high - (high - low) * ratio, 0);
+      chart.append(axis);
+    });
+    const coordinates = points.map((point, index) => `${xAt(index)},${yAt(point.price)}`).join(" ");
+    chart.append(svgNode("polyline", { points: coordinates, fill: "none", stroke: "#34d399", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    points.forEach((point, index) => {
+      chart.append(svgNode("circle", { cx: xAt(index), cy: yAt(point.price), r: 4, fill: "#07140d", stroke: "#6ee7b7", "stroke-width": 2 }));
+      if (index === 0 || index === points.length - 1) {
+        const label = svgNode("text", { x: xAt(index), y: height - 8, fill: "#82968a", "font-size": 11, "text-anchor": index === 0 ? "start" : "end" });
+        label.textContent = new Date(point.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+        chart.append(label);
+      }
+    });
+  }
+
+  function renderSelectedWatch() {
+    const product = watchlist.find((item) => item.id === selectedWatchId);
+    const isSelected = Boolean(product);
+    byId("watchSelectedName").textContent = product ? product.name : "No product selected";
+    byId("watchSelectedStore").textContent = product ? (product.store || "Store not specified") : "Add a product to start tracking";
+    setText("watchLatestPrice", product ? formatMoney(product.current) : "—");
+    setText("watchTargetPrice", product ? formatMoney(product.target) : "—");
+    const alert = byId("watchAlert");
+    alert.className = "risk-badge";
+    alert.textContent = !product ? "NO ITEM SELECTED" : product.current <= product.target ? "TARGET REACHED" : "WATCHING PRICE";
+    if (product && product.current > product.target) alert.classList.add("medium");
+    const link = byId("watchProductLink");
+    link.hidden = !product || !product.url;
+    if (product && product.url) link.href = product.url;
+    byId("recordPriceForm").hidden = !product;
+    byId("shareWatchButton").disabled = !product;
+    renderPriceChart(product);
+  }
+
+  function renderWatchlist() {
+    const list = byId("watchlistRows");
+    list.replaceChildren();
+    if (!watchlist.some((item) => item.id === selectedWatchId)) selectedWatchId = watchlist.length ? watchlist[0].id : null;
+    watchlist.forEach((product) => {
+      const row = document.createElement("div");
+      row.className = "watch-row";
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = `watch-select${product.id === selectedWatchId ? " selected" : ""}`;
+      select.dataset.watchSelect = product.id;
+      const name = document.createElement("span");
+      name.className = "block truncate text-xs font-extrabold";
+      name.textContent = product.name;
+      const detail = document.createElement("span");
+      detail.className = "mt-1 block text-[.65rem] text-zinc-500";
+      detail.textContent = `${product.store || "No store"} · ${formatMoney(product.current)}`;
+      select.append(name, detail);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "cart-remove";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${product.name} from watchlist`);
+      remove.dataset.removeWatch = product.id;
+      row.append(select, remove);
+      list.append(row);
+    });
+    byId("watchCount").textContent = `${watchlist.length} ${watchlist.length === 1 ? "ITEM" : "ITEMS"}`;
+    byId("watchEmpty").hidden = watchlist.length > 0;
+    renderSelectedWatch();
+  }
+
+  function addWatchItem(event) {
+    event.preventDefault();
+    const name = byId("watchName").value.trim();
+    const store = byId("watchStore").value.trim();
+    const current = Number(byId("watchCurrent").value);
+    const target = Number(byId("watchTarget").value);
+    const rawUrl = byId("watchUrl").value.trim();
+    let url = "";
+    if (rawUrl) {
+      try {
+        const parsedUrl = new URL(rawUrl);
+        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("Unsupported listing URL scheme.");
+        url = parsedUrl.href;
+      } catch (error) {
+        console.error("Invalid product link:", error);
+        showToast("Enter a valid http or https product link, or leave it blank.");
+        return;
+      }
+    }
+    if (!name || !Number.isFinite(current) || current <= 0 || !Number.isFinite(target) || target <= 0) {
+      showToast("Enter a product name, current price and target price greater than ₹0.");
+      return;
+    }
+    const id = `watch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    watchlist.push({ id, name, store, url, current, target, history: [{ date: new Date().toISOString(), price: current }] });
+    selectedWatchId = id;
+    saveWatchlist();
+    renderWatchlist();
+    byId("watchForm").reset();
+    recalculateAll();
+    if (current <= target) {
+      showToast(`${name} is already at or below your target price.`);
+      notifyPriceTarget({ name, current, target });
+    }
+  }
+
+  function recordWatchedPrice(event) {
+    event.preventDefault();
+    const product = watchlist.find((item) => item.id === selectedWatchId);
+    const price = Number(byId("recordedPrice").value);
+    if (!product || !Number.isFinite(price) || price <= 0) {
+      showToast("Select a product and enter a price greater than ₹0.");
+      return;
+    }
+    product.current = price;
+    product.history.push({ date: new Date().toISOString(), price });
+    product.history = product.history.slice(-50);
+    saveWatchlist();
+    renderWatchlist();
+    byId("recordPriceForm").reset();
+    recalculateAll();
+    if (price <= product.target) {
+      showToast(`${product.name} reached your target price.`);
+      notifyPriceTarget(product);
+    }
+  }
+
+  function acceptSharedListing() {
+    const params = new URLSearchParams(window.location.search);
+    const sharedTitle = params.get("title") || "";
+    const sharedText = params.get("text") || "";
+    const sharedUrl = params.get("url") || "";
+    if (!sharedTitle && !sharedText && !sharedUrl) return;
+    const extractedUrl = sharedUrl || (sharedText.match(/https?:\/\/\S+/i) || [""])[0];
+    const title = sharedTitle || sharedText.replace(extractedUrl, "").trim();
+    if (title) byId("watchName").value = title.slice(0, 80);
+    if (extractedUrl) byId("watchUrl").value = extractedUrl;
+    showToast("Shared listing details are ready. Add a current price and target to save it.");
+  }
+
+  function calculateMarketplace() {
+    const stores = ["A", "B", "C"].map((suffix) => {
+      const base = readNumber(`storePrice${suffix}`) + readNumber(`storeMarkup${suffix}`);
+      const taxRate = clamp(readNumber(`storeGst${suffix}`), 0, 100);
+      const total = base * (1 + taxRate / 100) + readNumber(`storeDelivery${suffix}`);
+      const name = byId(`storeName${suffix}`).value.trim() || `Option ${suffix}`;
+      setText(`landedCost${suffix}`, formatMoney(total));
+      return { name, total };
+    });
+    const sorted = [...stores].sort((a, b) => a.total - b.total);
+    const saving = Math.max(0, sorted[sorted.length - 1].total - sorted[0].total);
+    marketplacePotentialSavings = saving;
+    setText("landedWinner", `${sorted[0].name} has the lowest estimated checkout total at ${formatMoney(sorted[0].total)}.`);
+    setText("landedSaving", `Comparing the same item, the lowest is ${formatMoney(saving)} below the highest option in ${byId("deliveryRegion").value.trim() || "your delivery zone"}.`);
+
+    const cart = readNumber("rewardCart");
+    const rewardPct = clamp(readNumber("cardRewardPct"), 0, 100);
+    const rewardCap = readNumber("cardRewardCap");
+    const canStack = byId("allowRewardStack").checked;
+    const offers = ["A", "B"].map((suffix) => {
+      const minSpend = readNumber(`couponMin${suffix}`);
+      const pct = clamp(readNumber(`couponPct${suffix}`), 0, 100);
+      const cap = readNumber(`couponCap${suffix}`);
+      const eligible = cart > 0 && cart >= minSpend && pct > 0;
+      const discount = eligible ? Math.min(cart * pct / 100, cap, cart) : 0;
+      const reward = canStack ? Math.min((cart - discount) * rewardPct / 100, rewardCap) : 0;
+      return { code: byId(`couponCode${suffix}`).value.trim() || `Offer ${suffix}`, discount, reward, total: discount + reward, eligible };
+    }).sort((a, b) => b.total - a.total);
+    const best = offers[0];
+    const totalSavings = Math.min(cart, best.total);
+    couponPotentialSavings = totalSavings;
+    setText("bestCoupon", best.eligible ? best.code : "No eligible code");
+    setText("optimizedSavings", formatMoney(totalSavings));
+    setText("optimizedPay", formatMoney(Math.max(0, cart - totalSavings)));
+    setText("couponNote", best.eligible
+      ? `${best.code}: ${formatMoney(best.discount)} coupon + ${formatMoney(best.reward)} rewards${canStack ? " (assuming stacking is allowed)" : " (rewards not stacked)"}; verify terms at checkout.`
+      : "Neither entered coupon meets its minimum spend or has a discount. Review terms and verify rewards at checkout.");
+  }
+
+  function calculateQuoteAudit() {
+    const lines = byId("quoteText").value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const parsed = [];
+    const unparsed = [];
+    lines.forEach((line) => {
+      const currencyMatch = line.match(/^(.*?)\s*(?:₹|INR)\s*([\d,]+(?:\.\d{1,2})?)\s*$/i);
+      const plainMatch = line.match(/^(.*?)\s+([\d,]+(?:\.\d{1,2})?)\s*$/);
+      const match = currencyMatch || plainMatch;
+      const name = match ? (currencyMatch ? currencyMatch[1] : plainMatch[1]).replace(/[-:]\s*$/, "").trim() : "";
+      const amountText = match ? (currencyMatch ? currencyMatch[2] : plainMatch[2]) : "";
+      const amount = Number(amountText.replace(/,/g, ""));
+      if (!name || !Number.isFinite(amount)) {
+        unparsed.push(line);
+        return;
+      }
+      parsed.push({ name, amount, key: name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() });
+    });
+    setText("quoteLineCount", String(parsed.length));
+    setText("quoteTotal", formatMoney(parsed.reduce((sum, item) => sum + item.amount, 0)));
+    const flags = byId("quoteFlags");
+    flags.replaceChildren();
+    let flagged = 0;
+    const counts = new Map();
+    parsed.forEach((item) => counts.set(item.key, (counts.get(item.key) || 0) + 1));
+    counts.forEach((count, key) => {
+      if (count < 2) return;
+      flagged++;
+      const duplicateCost = parsed.filter((item) => item.key === key).slice(1).reduce((sum, item) => sum + item.amount, 0);
+      appendAuditFlag(flags, `Possible repeated line “${key}” appears ${count} times (${formatMoney(duplicateCost)} repeated after the first). Check whether both charges are valid.`, "medium");
+    });
+    const addOns = parsed.filter((item) => /warranty|protection|insurance|installation|accessory|membership|subscription/i.test(item.name));
+    if (addOns.length) {
+      flagged++;
+      appendAuditFlag(flags, `Review ${addOns.map((item) => item.name).join(", ")}: these may be optional add-ons.`, "medium");
+    }
+    if (unparsed.length) appendAuditFlag(flags, `${unparsed.length} line(s) could not be read as “description + amount”: ${unparsed.slice(0, 2).join("; ")}`, "low");
+    if (!flagged && !unparsed.length) appendAuditFlag(flags, "No obvious repeated line or keyword-based add-on found. Still compare each charge with the seller’s terms.", "low");
+  }
+
+  function appendAuditFlag(container, message, level) {
+    const item = document.createElement("p");
+    item.className = `audit-flag ${level}`;
+    item.textContent = message;
+    container.append(item);
+  }
+
+  function calculateOwnershipCost() {
+    const years = clamp(Math.floor(readNumber("tcoYears")), 1, 30);
+    const periodic = readNumber("tcoMaintenance") + readNumber("tcoConsumables") + readNumber("tcoSubscription") * 12;
+    const total = readNumber("tcoPurchase") + readNumber("tcoWarranty") + periodic * years - readNumber("tcoResale");
+    setText("tcoTotal", formatMoney(total));
+    setText("tcoMonthly", formatMoney(total / (years * 12)));
+  }
+
+  function calculateDealScore() {
+    const current = readNumber("dealCurrent");
+    const low = readNumber("dealLow");
+    const average = readNumber("dealAverage");
+    const high = readNumber("dealHigh");
+    const trust = clamp(readNumber("sellerTrust"), 1, 5);
+    if (high <= low) {
+      setText("dealScoreValue", "Add a valid price range");
+      setText("dealAdvice", "The observed high must be greater than the observed low to calculate a score.");
+      setText("dealScoreBadge", "NEED A VALID RANGE");
+      byId("dealScoreBar").style.width = "0%";
+      return;
+    }
+    const priceScore = clamp((high - current) / (high - low), 0, 1) * 100;
+    const score = Math.round(priceScore * 0.8 + (trust / 5) * 20);
+    const flexible = byId("dealUrgency").value === "flexible";
+    const saleSoon = readNumber("saleDays") <= 30;
+    const advice = current <= low * 1.05
+      ? "Near the lowest price you entered. If the seller and product check out, this may be a reasonable time to buy."
+      : current > average && flexible && saleSoon
+        ? "Above the usual price you entered, and you can wait for a sale you expect. Waiting is an option, but future prices are uncertain."
+        : current <= average
+          ? "At or below your entered usual price. Compare condition, delivery and seller reliability before deciding."
+          : flexible
+            ? "Above your entered usual price. If the purchase is not urgent, compare another seller or wait and track prices."
+            : "You marked this as needed soon. Check the seller and total cost, then decide whether the current price fits your budget.";
+    setText("dealScoreValue", `${score} / 100`);
+    setText("dealAdvice", advice);
+    setText("dealScoreBadge", score >= 75 ? "STRONG VALUE SIGNAL" : score >= 45 ? "COMPARE BEFORE BUYING" : "PRICE LOOKS HIGH");
+    byId("dealScoreBar").style.width = `${score}%`;
+  }
+
+  function calculateSpecMatrix() {
+    const nameA = byId("specNameA").value.trim() || "Option A";
+    const nameB = byId("specNameB").value.trim() || "Option B";
+    setText("specHeadA", `${nameA} · score 1–5`);
+    setText("specHeadB", `${nameB} · score 1–5`);
+    let weightTotal = 0;
+    let scoreA = 0;
+    let scoreB = 0;
+    [1, 2, 3].forEach((index) => {
+      const weight = clamp(readNumber(`specWeight${index}`), 1, 5);
+      weightTotal += weight;
+      scoreA += clamp(readNumber(`specScoreA${index}`), 1, 5) * weight;
+      scoreB += clamp(readNumber(`specScoreB${index}`), 1, 5) * weight;
+    });
+    setText("specResultA", `${nameA} weighted score: ${((scoreA / (weightTotal * 5)) * 100).toFixed(0)}%`);
+    setText("specResultB", `${nameB} weighted score: ${((scoreB / (weightTotal * 5)) * 100).toFixed(0)}%`);
+  }
+
+  function buildNegotiationDraft() {
+    const item = byId("negItem").value.trim() || "this item";
+    const sellerType = byId("negSeller").value;
+    const ask = readNumber("negAsk");
+    const market = readNumber("negMarket");
+    const offer = readNumber("negOffer");
+    const seller = sellerType === "local" ? "Hi, I’m interested in" : sellerType === "private" ? "Hello, I’m interested in" : "Hello, I’m considering";
+    const detail = sellerType === "private"
+      ? `I’ve seen similar items around ${formatMoney(market)}. Would you consider ${formatMoney(offer)}, subject to checking the item’s condition?`
+      : `I’ve compared similar offers around ${formatMoney(market)}. Would you be able to offer ${formatMoney(offer)}?`;
+    const close = ask > 0 && offer >= ask ? "I’m happy to discuss a fair price." : "I understand if that isn’t possible—thank you for considering it.";
+    byId("negotiationDraft").value = `${seller} ${item}. ${detail} ${close}`;
+  }
+
+  function renderAiMessages() {
+    const log = byId("aiChatLog");
+    log.replaceChildren();
+    const messages = aiChatMessages.length
+      ? aiChatMessages
+      : [{ role: "assistant", content: "Hi! I can help compare a deal, understand fees, or plan questions to ask a seller. I cannot verify live prices or coupon codes." }];
+    messages.forEach((message) => {
+      const bubble = document.createElement("p");
+      bubble.className = `chat-bubble ${message.role === "user" ? "user" : "assistant"}`;
+      bubble.textContent = message.content;
+      log.append(bubble);
+    });
+  }
+
+  function setAiStatus(id, message, isError = false) {
+    const status = byId(id);
+    status.textContent = message;
+    status.classList.toggle("text-rose-200", isError);
+    status.classList.toggle("text-zinc-500", !isError);
+  }
+
+  async function requestAi(payload) {
+    let response;
+    try {
+      response = await fetch("/api/deal-assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (error) {
+      console.error("Could not reach the Smart Buyer AI function:", error);
+      throw new Error("AI is unavailable here. Deploy the app with its Netlify function and configure the service first.");
+    }
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      console.error("Could not read the Smart Buyer AI response:", error);
+      if (!response.ok) throw new Error(`The AI endpoint returned HTTP ${response.status}. Confirm the app is deployed on its configured Netlify site.`);
+      throw new Error("The AI service returned an unreadable response. Please retry.");
+    }
+    if (!response.ok) throw new Error(result.error || `The AI request failed (${response.status}).`);
+    if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("The AI service returned an empty answer. Please retry.");
+    return result.reply.trim();
+  }
+
+  async function sendAiMessage(event) {
+    event.preventDefault();
+    const input = byId("aiMessage");
+    const text = input.value.trim();
+    if (!text) {
+      setAiStatus("aiChatStatus", "Type a question first.", true);
+      return;
+    }
+    if (text.length > 2000) {
+      setAiStatus("aiChatStatus", "Keep each message under 2,000 characters.", true);
+      return;
+    }
+    const button = byId("aiSendButton");
+    const generation = aiChatGeneration;
+    button.disabled = true;
+    aiChatMessages.push({ role: "user", content: text });
+    renderAiMessages();
+    input.value = "";
+    setAiStatus("aiChatStatus", "Thinking…");
+    try {
+      const reply = await requestAi({ mode: "chat", messages: aiChatMessages.slice(-12) });
+      if (generation !== aiChatGeneration) return;
+      aiChatMessages.push({ role: "assistant", content: reply });
+      aiChatMessages = aiChatMessages.slice(-12);
+      renderAiMessages();
+      setAiStatus("aiChatStatus", "Answer generated. Verify prices and terms with the seller.");
+    } catch (error) {
+      if (generation !== aiChatGeneration) return;
+      console.error("Smart Buyer chat request failed:", error);
+      aiChatMessages.pop();
+      renderAiMessages();
+      input.value = text;
+      setAiStatus("aiChatStatus", error.message, true);
+    } finally {
+      button.disabled = false;
+      input.focus();
+    }
+  }
+
+  function readImageAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (!file.type || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+        reject(new Error("Choose a PNG, JPEG, or WebP image."));
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        reject(new Error("Choose an image smaller than 2 MB."));
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        if (typeof reader.result !== "string") {
+          reject(new Error("The selected image could not be read."));
+          return;
+        }
+        resolve(reader.result);
+      }, { once: true });
+      reader.addEventListener("error", () => reject(reader.error || new Error("The selected image could not be read.")), { once: true });
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function auditQuoteWithAi() {
+    const quoteText = byId("aiQuoteText").value.trim();
+    const file = byId("quoteImage").files[0];
+    if (!quoteText && !file) {
+      setAiStatus("aiQuoteStatus", "Paste quote lines or choose an image first.", true);
+      return;
+    }
+    const button = byId("aiQuoteButton");
+    const generation = aiQuoteGeneration;
+    button.disabled = true;
+    button.textContent = "Reviewing…";
+    setAiStatus("aiQuoteStatus", "Reading the supplied quote…");
+    try {
+      const imageDataUrl = file ? await readImageAsDataUrl(file) : "";
+      const reply = await requestAi({ mode: "quote-audit", quoteText, imageDataUrl });
+      if (generation !== aiQuoteGeneration) return;
+      byId("aiQuoteResult").textContent = reply;
+      setAiStatus("aiQuoteStatus", "AI review complete. Check every amount and flag against the original.");
+    } catch (error) {
+      if (generation !== aiQuoteGeneration) return;
+      console.error("AI quote review failed:", error);
+      setAiStatus("aiQuoteStatus", error.message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Analyze quote with AI";
+    }
+  }
+
+  async function draftNegotiationWithAi() {
+    const button = byId("aiNegotiationButton");
+    const generation = aiNegotiationGeneration;
+    button.disabled = true;
+    button.textContent = "Drafting…";
+    setAiStatus("aiNegotiationStatus", "Preparing a respectful draft…");
+    try {
+      const reply = await requestAi({
+        mode: "negotiation",
+        item: byId("aiNegotiationItem").value,
+        seller: byId("aiNegotiationSeller").selectedOptions[0].textContent,
+        askingPrice: readNumber("aiNegotiationAsk"),
+        comparablePrice: readNumber("aiNegotiationMarket"),
+        offer: readNumber("aiNegotiationOffer")
+      });
+      if (generation !== aiNegotiationGeneration) return;
+      byId("aiNegotiationDraft").value = reply;
+      setAiStatus("aiNegotiationStatus", "Draft ready. Edit it and verify any claim before sending.");
+    } catch (error) {
+      if (generation !== aiNegotiationGeneration) return;
+      console.error("AI negotiation draft failed:", error);
+      setAiStatus("aiNegotiationStatus", error.message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = "Draft with AI";
+    }
+  }
+
+  function calculateNewTools() {
+    calculateMarketplace();
+    calculateQuoteAudit();
+    calculateOwnershipCost();
+    calculateDealScore();
+    calculateSpecMatrix();
+  }
+
   function addCartItem(event) {
     event.preventDefault();
     const name = byId("cartItemName").value.trim();
@@ -594,6 +1217,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     const oldPrice = readNumber("oldPrice");
     const newPrice = readNumber("newPrice");
     if (oldQty > 0 && newQty > 0) total += Math.max(0, (newPrice / newQty - oldPrice / oldQty) * newQty);
+    total += marketplacePotentialSavings + couponPotentialSavings;
     setText("smartSavingsValue", formatMoney(total));
     setText("smartSavingsMeta", "Potential savings across your comparisons");
     byId("savingsPill").classList.toggle("savings-active", total > 0);
@@ -610,6 +1234,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       calculateEmi();
       calculateSubscription();
       calculateCart();
+      calculateNewTools();
       updateSavingsPill();
     } catch (error) {
       console.error("Smart Buyer calculation error:", error);
@@ -656,6 +1281,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       if (input.type === "checkbox" || input.type === "radio") input.checked = input.defaultChecked;
       else input.value = input.defaultValue;
     });
+    document.querySelectorAll("textarea").forEach((textarea) => { textarea.value = textarea.defaultValue; });
     document.querySelectorAll("select").forEach((select) => {
       const selectedDefault = [...select.options].find((option) => option.defaultSelected);
       select.value = selectedDefault ? selectedDefault.value : select.options[0].value;
@@ -665,10 +1291,23 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     byId("estimatedUses").value = "20";
     cartItems = defaultCartItems.map((item) => ({ ...item }));
     nextCartItemId = 4;
+    watchlist = createDefaultWatchlist();
+    selectedWatchId = watchlist[0].id;
+    aiChatGeneration += 1;
+    aiQuoteGeneration += 1;
+    aiNegotiationGeneration += 1;
+    aiChatMessages = [];
+    renderAiMessages();
+    byId("aiQuoteResult").textContent = "";
+    setAiStatus("aiChatStatus", "Your chat stays on this page and is not saved.");
+    setAiStatus("aiQuoteStatus", "No quote sent yet.");
+    setAiStatus("aiNegotiationStatus", "No AI draft generated yet.");
+    saveWatchlist();
     renderCartItems();
+    renderWatchlist();
     activateTab("unit");
     recalculateAll();
-    showToast("All eight tools are reset to their shopping examples.");
+    showToast("All tools are reset to their shopping examples.");
   }
 
   function shareSummary() {
@@ -681,24 +1320,54 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       `Shrinkflation: ${byId("hiddenHike").textContent} hidden unit-price change`,
       `EMI: ${byId("emiTrueTotal").textContent} total; ${byId("emiAnnualRate").textContent} estimated annual cost rate`,
       `Subscription: ${byId("drainOneYear").textContent} one-year drain; ${byId("subscriptionWealth").textContent} illustrative 10-year invested value`,
-      `Smart Cart: ${byId("cartTotal").textContent} of ${formatMoney(readNumber("targetBudget"))} budget; wants are ${byId("wantsShare").textContent}`
+      `Smart Cart: ${byId("cartTotal").textContent} of ${formatMoney(readNumber("targetBudget"))} budget; wants are ${byId("wantsShare").textContent}`,
+      `Marketplace: ${byId("landedWinner").textContent}`,
+      `Coupon optimizer: ${byId("bestCoupon").textContent}; estimated savings ${byId("optimizedSavings").textContent}`,
+      `Quote audit total: ${byId("quoteTotal").textContent}`,
+      `Ownership cost: ${byId("tcoTotal").textContent}`,
+      `Deal score: ${byId("dealScoreValue").textContent}`,
+      `Price watchlist: ${watchlist.length} item(s) saved in this browser`
     ].join("\n");
+    copyText(report, "Summary copied. Paste it into your project notes or message.", "This browser blocked clipboard access. Try Share summary in a browser that allows copying.");
+  }
+
+  function copyText(text, successMessage, errorMessage) {
     const textarea = document.createElement("textarea");
-    textarea.value = report;
+    textarea.value = text;
     textarea.setAttribute("readonly", "");
     textarea.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
     document.body.appendChild(textarea);
     textarea.select();
     let copied = false;
-    try { copied = document.execCommand("copy"); } catch (error) { copied = false; }
+    try { copied = document.execCommand("copy"); } catch (error) { console.error("Could not copy text:", error); }
     textarea.remove();
-    showToast(copied ? "Summary copied. Paste it into your project notes or message." : "This browser blocked clipboard access. Try Share summary in a browser that allows copying.");
+    showToast(copied ? successMessage : errorMessage);
+  }
+
+  async function shareWatchedProduct() {
+    const product = watchlist.find((item) => item.id === selectedWatchId);
+    if (!product) return;
+    const details = `${product.name}: latest observed ${formatMoney(product.current)}, target ${formatMoney(product.target)}${product.store ? ` at ${product.store}` : ""}.`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: product.name, text: details, url: product.url || window.location.href });
+        showToast("Product details shared.");
+        return;
+      } catch (error) {
+        if (error && error.name === "AbortError") return;
+        console.error("Native product sharing failed:", error);
+      }
+    }
+    copyText(`${details}${product.url ? ` ${product.url}` : ""}`, "Product details copied.", "This browser blocked copying. Select and copy the product details manually.");
   }
 
   function makeManifestUrl() {
     const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#34d399' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#34d399'/><circle cx='142' cy='158' r='10' fill='#34d399'/></svg>";
     const icon = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
-    const manifest = { name: "Smart Buyer: Best Deal Finder", short_name: "Smart Buyer", description: "A Grade 8 financial literacy toolkit for smarter shopping decisions.", start_url: window.location.href, scope: new URL(".", window.location.href).href, display: "standalone", background_color: "#050806", theme_color: "#050806", icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any" }] };
+    const appUrl = new URL(window.location.href);
+    appUrl.search = "";
+    appUrl.hash = "";
+    const manifest = { name: "Smart Buyer: Best Deal Finder", short_name: "Smart Buyer", description: "A Grade 8 financial literacy toolkit for smarter shopping decisions.", start_url: appUrl.href, scope: new URL(".", appUrl).href, display: "standalone", background_color: "#050806", theme_color: "#050806", icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any" }], share_target: { action: appUrl.href, method: "GET", params: { title: "title", text: "text", url: "url" } } };
     return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
   }
 
@@ -706,7 +1375,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   function downloadStandaloneFile() {
     try {
       const standalone = document.documentElement.cloneNode(true);
-      standalone.querySelector('link[rel="manifest"]').setAttribute("href", makeManifestUrl());
+      const standaloneManifest = standalone.querySelector('link[rel="manifest"]');
+      if (standaloneManifest) standaloneManifest.setAttribute("href", makeManifestUrl());
       const blob = new Blob(["<!doctype html>\n", standalone.outerHTML], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -782,6 +1452,51 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       renderCartItems();
       recalculateAll();
     });
+    byId("watchForm").addEventListener("submit", addWatchItem);
+    byId("recordPriceForm").addEventListener("submit", recordWatchedPrice);
+    byId("enablePriceNotifications").addEventListener("click", enablePriceNotifications);
+    byId("watchlistRows").addEventListener("click", (event) => {
+      const removeButton = event.target.closest("[data-remove-watch]");
+      if (removeButton) {
+        const id = removeButton.dataset.removeWatch;
+        watchlist = watchlist.filter((item) => item.id !== id);
+        if (selectedWatchId === id) selectedWatchId = watchlist.length ? watchlist[0].id : null;
+        saveWatchlist();
+        renderWatchlist();
+        recalculateAll();
+        return;
+      }
+      const selectButton = event.target.closest("[data-watch-select]");
+      if (selectButton) {
+        selectedWatchId = selectButton.dataset.watchSelect;
+        renderWatchlist();
+      }
+    });
+    byId("shareWatchButton").addEventListener("click", shareWatchedProduct);
+    byId("auditQuoteButton").addEventListener("click", recalculateAll);
+    byId("aiChatForm").addEventListener("submit", sendAiMessage);
+    byId("aiQuoteButton").addEventListener("click", auditQuoteWithAi);
+    byId("aiNegotiationButton").addEventListener("click", draftNegotiationWithAi);
+    byId("aiClearButton").addEventListener("click", () => {
+      aiChatGeneration += 1;
+      aiChatMessages = [];
+      renderAiMessages();
+      setAiStatus("aiChatStatus", "Chat cleared. This conversation is not saved.");
+    });
+    document.querySelectorAll("[data-ai-prompt]").forEach((button) => {
+      button.addEventListener("click", () => {
+        byId("aiMessage").value = button.dataset.aiPrompt;
+        byId("aiMessage").focus();
+      });
+    });
+    byId("buildNegotiation").addEventListener("click", () => {
+      try {
+        buildNegotiationDraft();
+      } catch (error) {
+        console.error("Could not draft a negotiation message:", error);
+        showToast("The message could not be drafted. Check the item and price inputs.");
+      }
+    });
     byId("resetButton").addEventListener("click", resetApp);
     byId("shareButton").addEventListener("click", shareSummary);
     byId("installButton").addEventListener("click", installOrDownload);
@@ -797,13 +1512,19 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   }
 
   function initialize() {
+    watchlist = loadWatchlist();
+    selectedWatchId = watchlist.length ? watchlist[0].id : null;
     bindEvents();
-    const manifestLink = document.createElement("link");
+    renderAiMessages();
+    const manifestLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
     manifestLink.rel = "manifest";
     manifestLink.href = makeManifestUrl();
-    document.head.append(manifestLink);
+    if (!manifestLink.parentNode) document.head.append(manifestLink);
     renderCartItems();
+    renderWatchlist();
     recalculateAll();
+    acceptSharedListing();
+    if (watchStorageWarning) showToast(watchStorageWarning);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
@@ -825,13 +1546,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
           <div><p class="eyebrow mb-1">Grade 8 Financial Literacy · PBL</p><h1 class="display-font hero-title">Smart Buyer<span class="text-emerald-300">: Best Deal Finder</span></h1><p class="mt-2 max-w-2xl text-xs leading-5 text-zinc-400 sm:text-sm">Beat marketing tricks, uncover true unit prices, and make every rupee count.</p></div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
-          <div class="savings-pill" id="savingsPill" aria-live="polite"><span class="savings-orb"><svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" aria-hidden="true"><path d="M4 11.5 8 15l8-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="min-w-0"><span class="block text-[.59rem] font-extrabold uppercase tracking-[.12em] text-emerald-100/70">Total smart savings discovered</span><strong id="smartSavingsValue" class="savings-value metric">₹291.60</strong><span id="smartSavingsMeta" class="ml-2 text-[.65rem] font-semibold text-emerald-100/65">Potential savings across your comparisons</span></span></div>
+          <div class="savings-pill" id="savingsPill" aria-live="polite"><span class="savings-orb"><svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" aria-hidden="true"><path d="M4 11.5 8 15l8-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="min-w-0"><span class="block text-[.59rem] font-extrabold uppercase tracking-[.12em] text-emerald-100/70">Total smart savings discovered</span><strong id="smartSavingsValue" class="savings-value metric">₹571.13</strong><span id="smartSavingsMeta" class="ml-2 text-[.65rem] font-semibold text-emerald-100/65">Potential savings across your comparisons</span></span></div>
           <button id="installButton" type="button" class="action-button action-primary" aria-label="Install or download the app"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M10 2.5v9m0 0 3.2-3.2M10 11.5 6.8 8.3M3.5 13.2v2.3c0 .6.4 1 1 1h11c.6 0 1-.4 1-1v-2.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Install app</span></button>
           <button id="shareButton" type="button" class="action-button action-secondary"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M7 10.5 13.3 7M7 9.5l6.3 3.5M6 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8-4a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Share summary</span></button>
-          <button id="resetButton" type="button" class="action-button action-secondary"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M4 6.5h12M8 6.5V4.7c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7v1.8m-6.5 0 .6 9c0 .5.4.8.9.8h5.9c.5 0 .9-.3.9-.8l.6-9M8.2 9v4.8m3.6-4.8v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset</span></button>
+          <button id="resetButton" type="button" class="action-button action-secondary"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="M4 6.5h12M8 6.5V4.7c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7v1.8m-6.5 0 .6 9c0 .5.4.8.9.8h5.9c.5 0 .9-.3.9-.8l.6-9M8.2 9v4.8m3.6-4.8v4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reset all</span></button>
         </div>
       </div>
-      <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[.67rem] font-semibold text-zinc-500"><span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Eight quick money tools</span><span aria-hidden="true" class="text-emerald-900">/</span><span>Built for real-life shopping decisions</span></div>
+      <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[.67rem] font-semibold text-zinc-500"><span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>Thirteen practical deal tools</span><span aria-hidden="true" class="text-emerald-900">/</span><span>Built for real-life shopping decisions</span></div>
     </header>
     <nav aria-label="Financial tools" class="mb-7"><div role="tablist" class="tab-rail">
       <button id="tab-unit" class="tool-tab" role="tab" aria-label="Unit price" title="Unit price" aria-selected="true" aria-controls="panel-unit" tabindex="0" data-tab="unit"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 4h14M3 8h14M3 12h8M3 16h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m14 13 3 3 2-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Unit price</span></button>
@@ -842,6 +1563,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
       <button id="tab-emi" class="tool-tab" role="tab" aria-label="EMI decoder" title="EMI decoder" aria-selected="false" aria-controls="panel-emi" tabindex="-1" data-tab="emi"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 8h8M6 11h2m2 0h1m2 0h1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-label">EMI decoder</span></button>
       <button id="tab-subscriptions" class="tool-tab" role="tab" aria-label="Subscriptions" title="Subscriptions" aria-selected="false" aria-controls="panel-subscriptions" tabindex="-1" data-tab="subscriptions"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7.5h12l1 9H3l1-9ZM6 7.5a4 4 0 0 1 8 0M7 11h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Subscriptions</span></button>
       <button id="tab-cart" class="tool-tab" role="tab" aria-label="Smart cart" title="Smart cart" aria-selected="false" aria-controls="panel-cart" tabindex="-1" data-tab="cart"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 3h2l2 10h9l2-7H5.3M8 16.5h.01M14 16.5h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="tab-label">Smart cart</span></button>
+      <button id="tab-market" class="tool-tab" role="tab" aria-label="Marketplace deals" title="Marketplace deals" aria-selected="false" aria-controls="panel-market" tabindex="-1" data-tab="market"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 8h15l-1.3-4H3.8L2.5 8ZM4 8v8.5h12V8M7 16.5v-5h6v5M2.5 8c0 1.2.8 2 1.8 2S6 9.2 6 8c0 1.2.8 2 1.8 2s1.8-.8 1.8-2c0 1.2.8 2 1.8 2s1.8-.8 1.8-2c0 1.2.8 2 1.8 2s1.8-.8 1.8-2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Marketplace</span></button>
+      <button id="tab-watch" class="tool-tab" role="tab" aria-label="Price watch" title="Price watch" aria-selected="false" aria-controls="panel-watch" tabindex="-1" data-tab="watch"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 15.5 7 11l3 2 6.5-7M12.5 6H16v3.5M3 17h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Price watch</span></button>
+      <button id="tab-audit" class="tool-tab" role="tab" aria-label="Quote audit" title="Quote audit" aria-selected="false" aria-controls="panel-audit" tabindex="-1" data-tab="audit"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5zM12 2.5v3h3M7.5 9h5M7.5 12h5M7.5 15h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Quote audit</span></button>
+      <button id="tab-decide" class="tool-tab" role="tab" aria-label="Decision lab" title="Decision lab" aria-selected="false" aria-controls="panel-decide" tabindex="-1" data-tab="decide"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5v15M5 5h10M4 5l-2 5h4L4 5Zm12 0-2 5h4l-2-5ZM6 17.5h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Decision lab</span></button>
+      <button id="tab-ai" class="tool-tab" role="tab" aria-label="AI buyer coach" title="AI buyer coach" aria-selected="false" aria-controls="panel-ai" tabindex="-1" data-tab="ai"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5a6.5 6.5 0 0 0-3.7 11.85V17h7.4v-2.65A6.5 6.5 0 0 0 10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 7.5h.01M12.5 7.5h.01M7.5 10.5c1.4 1.4 3.6 1.4 5 0M8 17h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-label">AI coach</span></button>
     </div></nav>
     <main class="pb-7">
       <section id="panel-unit" class="tab-panel" role="tabpanel" aria-labelledby="tab-unit" tabindex="0" data-panel="unit">
@@ -931,6 +1657,88 @@ button:focus-visible, input:focus-visible, select:focus-visible {
           </article>
           <aside class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-center justify-between gap-3"><p class="eyebrow">Budget check</p><span id="cartStatus" class="risk-badge">ON TRACK</span></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Total cart spend</p><p id="cartTotal" class="metric tabular-nums">₹1,050.00</p></div><div class="result-well"><p class="result-label">Budget remaining</p><p id="budgetRemaining" class="metric tabular-nums text-emerald-200">₹1,450.00</p></div></div><div class="mt-4"><div class="mb-1.5 flex justify-between text-[.66rem]"><span class="text-zinc-400">Budget used</span><strong id="budgetPercent" class="tabular-nums text-zinc-200">42.0%</strong></div><div class="bar-track h-3"><div id="budgetBar" class="bar-fill" style="width:42%"></div></div></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Needs · % of cart</p><p id="needsShare" class="metric tabular-nums text-emerald-200">81.0%</p></div><div class="result-well"><p class="result-label">Wants · % of cart</p><p id="wantsShare" class="metric tabular-nums">19.0%</p></div></div><div id="cartWarning" class="cooldown-card mt-4" role="status" hidden><p id="cartWarningText" class="text-xs font-extrabold text-rose-200">Check your cart</p></div></aside>
         </div>
+      </section>
+      <section id="panel-market" class="tab-panel" role="tabpanel" aria-labelledby="tab-market" tabindex="0" data-panel="market" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">09 · Compare the checkout total</p><h2 class="section-heading">Marketplace deals & rewards</h2><p class="muted mt-2 text-sm leading-6">Compare item price, seller markup, GST, delivery and local-store fees. Enter the figures you see; this app does not fetch live listings.</p></div>
+        <div class="glass-panel mb-3 rounded-[18px] p-4 sm:p-5"><div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]"><div><label for="deliveryRegion" class="field-label">Your region / delivery zone</label><input id="deliveryRegion" class="input-control" type="text" maxlength="70" value="Bengaluru, Karnataka" placeholder="City, state or pin code"></div><p class="self-end text-[.66rem] leading-5 text-zinc-500">Enter each seller’s applicable tax and delivery fee. Set GST to 0% when tax is already included in the listed price.</p></div></div>
+        <div class="grid gap-3 lg:grid-cols-3">
+          <article class="glass-panel rounded-[18px] p-4"><div class="mb-3 flex items-center justify-between"><h3 class="display-font font-bold">Local marketplace</h3><span class="eyebrow">Option A</span></div><label for="storeNameA" class="field-label">Store / seller</label><input id="storeNameA" class="input-control mb-3" type="text" value="Neighbourhood Market"><div class="grid grid-cols-2 gap-3"><div><label for="storePriceA" class="field-label">Item price · ₹</label><input id="storePriceA" class="input-control" type="number" min="0" step="0.01" value="1499"></div><div><label for="storeMarkupA" class="field-label">Platform fee · ₹</label><input id="storeMarkupA" class="input-control" type="number" min="0" step="0.01" value="0"></div><div><label for="storeGstA" class="field-label">GST · %</label><input id="storeGstA" class="input-control" type="number" min="0" max="100" step="0.1" value="5"></div><div><label for="storeDeliveryA" class="field-label">Delivery · ₹</label><input id="storeDeliveryA" class="input-control" type="number" min="0" step="0.01" value="0"></div></div><div class="result-well mt-3"><p class="result-label">Estimated landed cost</p><p id="landedCostA" class="metric tabular-nums">₹1,573.95</p></div></article>
+          <article class="glass-panel rounded-[18px] p-4"><div class="mb-3 flex items-center justify-between"><h3 class="display-font font-bold">Online marketplace</h3><span class="eyebrow">Option B</span></div><label for="storeNameB" class="field-label">Store / seller</label><input id="storeNameB" class="input-control mb-3" type="text" value="DealKart"><div class="grid grid-cols-2 gap-3"><div><label for="storePriceB" class="field-label">Item price · ₹</label><input id="storePriceB" class="input-control" type="number" min="0" step="0.01" value="1399"></div><div><label for="storeMarkupB" class="field-label">Platform fee · ₹</label><input id="storeMarkupB" class="input-control" type="number" min="0" step="0.01" value="49"></div><div><label for="storeGstB" class="field-label">GST · %</label><input id="storeGstB" class="input-control" type="number" min="0" max="100" step="0.1" value="5"></div><div><label for="storeDeliveryB" class="field-label">Delivery · ₹</label><input id="storeDeliveryB" class="input-control" type="number" min="0" step="0.01" value="79"></div></div><div class="result-well mt-3"><p class="result-label">Estimated landed cost</p><p id="landedCostB" class="metric tabular-nums">₹1,600.40</p></div></article>
+          <article class="glass-panel rounded-[18px] p-4"><div class="mb-3 flex items-center justify-between"><h3 class="display-font font-bold">Compare another</h3><span class="eyebrow">Option C</span></div><label for="storeNameC" class="field-label">Store / seller</label><input id="storeNameC" class="input-control mb-3" type="text" value="ShopNow"><div class="grid grid-cols-2 gap-3"><div><label for="storePriceC" class="field-label">Item price · ₹</label><input id="storePriceC" class="input-control" type="number" min="0" step="0.01" value="1450"></div><div><label for="storeMarkupC" class="field-label">Platform fee · ₹</label><input id="storeMarkupC" class="input-control" type="number" min="0" step="0.01" value="29"></div><div><label for="storeGstC" class="field-label">GST · %</label><input id="storeGstC" class="input-control" type="number" min="0" max="100" step="0.1" value="12"></div><div><label for="storeDeliveryC" class="field-label">Delivery · ₹</label><input id="storeDeliveryC" class="input-control" type="number" min="0" step="0.01" value="0"></div></div><div class="result-well mt-3"><p class="result-label">Estimated landed cost</p><p id="landedCostC" class="metric tabular-nums">₹1,656.48</p></div></article>
+        </div>
+        <div class="glass-panel mt-3 rounded-[18px] p-4 sm:p-5"><p id="landedWinner" class="font-bold text-emerald-200">Neighbourhood Market has the lowest estimated checkout total.</p><p id="landedSaving" class="mt-1 text-xs text-zinc-400">Compare the same item, condition and delivery zone before deciding.</p></div>
+        <article class="glass-panel mt-3 rounded-[18px] p-4 sm:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Coupon + reward optimizer</p><h3 class="display-font mt-1 text-lg font-bold">Try the offers you have</h3></div><span class="risk-badge">MANUAL OFFER INPUT</span></div><div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div><label for="rewardCart" class="field-label">Eligible cart · ₹</label><input id="rewardCart" class="input-control" type="number" min="0" step="0.01" value="2500"></div><div><label for="couponCodeA" class="field-label">Promo A code</label><input id="couponCodeA" class="input-control" type="text" value="SAVE10"></div><div><label for="couponPctA" class="field-label">Discount A · %</label><input id="couponPctA" class="input-control" type="number" min="0" max="100" step="0.1" value="10"></div><div><label for="couponCapA" class="field-label">Discount A cap · ₹</label><input id="couponCapA" class="input-control" type="number" min="0" step="0.01" value="150"></div><div><label for="couponMinA" class="field-label">A minimum spend · ₹</label><input id="couponMinA" class="input-control" type="number" min="0" step="0.01" value="1000"></div><div><label for="couponCodeB" class="field-label">Promo B code</label><input id="couponCodeB" class="input-control" type="text" value="FLAT100"></div><div><label for="couponPctB" class="field-label">Discount B · %</label><input id="couponPctB" class="input-control" type="number" min="0" max="100" step="0.1" value="5"></div><div><label for="couponCapB" class="field-label">Discount B cap · ₹</label><input id="couponCapB" class="input-control" type="number" min="0" step="0.01" value="100"></div><div><label for="couponMinB" class="field-label">B minimum spend · ₹</label><input id="couponMinB" class="input-control" type="number" min="0" step="0.01" value="1500"></div><div><label for="cardRewardPct" class="field-label">Card / wallet reward · %</label><input id="cardRewardPct" class="input-control" type="number" min="0" max="100" step="0.1" value="2"></div><div><label for="cardRewardCap" class="field-label">Reward cap · ₹</label><input id="cardRewardCap" class="input-control" type="number" min="0" step="0.01" value="100"></div><label class="flex items-center gap-2 self-end rounded-xl border border-emerald-300/10 p-3 text-xs text-zinc-300"><input id="allowRewardStack" type="checkbox" checked class="accent-emerald-400"> Assume stacking is allowed</label></div>        <div class="mt-4 grid gap-2 sm:grid-cols-3"><div class="result-well"><p class="result-label">Best eligible code</p><p id="bestCoupon" class="metric text-emerald-200">SAVE10</p></div><div class="result-well"><p class="result-label">Coupon + reward savings</p><p id="optimizedSavings" class="metric tabular-nums">₹197.00</p></div><div class="result-well"><p class="result-label">Estimated pay after offers</p><p id="optimizedPay" class="metric tabular-nums">₹2,303.00</p></div></div><p id="couponNote" class="mt-3 text-[.66rem] leading-5 text-zinc-500">Estimates use entered terms; confirm coupon eligibility, exclusions and reward stacking at checkout.</p></article>
+      </section>
+      <section id="panel-watch" class="tab-panel" role="tabpanel" aria-labelledby="tab-watch" tabindex="0" data-panel="watch" hidden>
+        <div class="mb-5"><div class="flex flex-wrap items-end justify-between gap-3"><div><p class="eyebrow mb-2">10 · Track the price, not the hype</p><h2 class="section-heading">Price history & watchlist</h2><p class="muted mt-2 text-sm leading-6">Record prices you observe, set a target, and see an alert when a recorded price reaches it.</p></div><span class="risk-badge">SAVED IN THIS BROWSER</span></div><p class="mt-1 text-[.65rem] text-zinc-600">No retailer feeds or background notifications are connected. Prices and alerts update when you record a price or open the app.</p></div>
+        <div class="grid gap-3 lg:grid-cols-[.8fr_1.2fr]"><article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-center justify-between gap-3"><p class="eyebrow">Your watchlist</p><span id="watchCount" class="risk-badge">1 ITEM</span></div><div id="watchlistRows" class="mt-3 space-y-2" aria-live="polite"></div><p id="watchEmpty" class="mt-3 text-xs text-zinc-500" hidden>No saved products yet.</p><form id="watchForm" class="mt-5 space-y-3 border-t border-emerald-100/10 pt-4"><p class="field-label">Add a product to watch</p><div><label for="watchName" class="field-label">Product</label><input id="watchName" class="input-control" type="text" maxlength="80" placeholder="e.g. Headphones" required></div><div class="grid grid-cols-2 gap-3"><div><label for="watchStore" class="field-label">Store / source</label><input id="watchStore" class="input-control" type="text" maxlength="50" placeholder="Store name"></div><div><label for="watchTarget" class="field-label">Target price · ₹</label><input id="watchTarget" class="input-control" type="number" min="0.01" step="0.01" placeholder="0.00" required></div></div><div><label for="watchUrl" class="field-label">Product link (optional)</label><input id="watchUrl" class="input-control" type="url" placeholder="Paste a product URL"></div><div class="grid grid-cols-[1fr_auto] items-end gap-3"><div><label for="watchCurrent" class="field-label">Price seen now · ₹</label><input id="watchCurrent" class="input-control" type="number" min="0.01" step="0.01" placeholder="0.00" required></div><button class="action-button action-primary" type="submit">Save watch</button></div></form></article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Selected product</p><h3 id="watchSelectedName" class="display-font mt-1 text-lg font-bold">Wireless headphones</h3><p id="watchSelectedStore" class="mt-1 text-xs text-zinc-500">Electronics store</p></div><span id="watchAlert" class="risk-badge">WATCHING PRICE</span></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Latest recorded</p><p id="watchLatestPrice" class="metric tabular-nums">₹7,799.00</p></div><div class="result-well"><p class="result-label">Target price</p><p id="watchTargetPrice" class="metric tabular-nums text-emerald-200">₹7,500.00</p></div></div><a id="watchProductLink" class="mt-3 inline-block text-xs font-bold text-emerald-300 underline decoration-emerald-500/30 underline-offset-4" href="#" target="_blank" rel="noopener noreferrer" hidden>Open product listing</a><div class="mt-4 rounded-xl border border-emerald-300/10 bg-black/20 p-3"><svg id="priceHistoryChart" viewBox="0 0 640 220" class="price-chart" role="img" aria-label="Recorded product price history"></svg><p id="chartEmpty" class="text-center text-xs text-zinc-500" hidden>Add another observation to build a price history.</p></div><form id="recordPriceForm" class="mt-4 flex flex-wrap items-end gap-3"><div class="min-w-[150px] flex-1"><label for="recordedPrice" class="field-label">Record a new price · ₹</label><input id="recordedPrice" class="input-control" type="number" min="0.01" step="0.01" placeholder="Price you see now" required></div><button class="action-button action-secondary" type="submit">Record price</button><button id="shareWatchButton" class="action-button action-secondary" type="button">Share / copy item</button></form></article></div>
+        <button id="enablePriceNotifications" class="action-button action-secondary mt-3" type="button">Enable on-device alerts</button>
+        <div class="soft-panel mt-3 rounded-xl p-3 text-[.68rem] leading-5 text-zinc-400">Clip a listing by pasting its URL and observed price above. A supported app share sheet can open this page with shared title, text, or URL prefilled; this single-file app cannot scrape retailer pages. Browser notifications trigger when you record a qualifying price while the app is open; they are not background price polling.</div>
+      </section>
+      <section id="panel-audit" class="tab-panel" role="tabpanel" aria-labelledby="tab-audit" tabindex="0" data-panel="audit" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">11 · Inspect the fine print</p><h2 class="section-heading">Quote auditor & ownership cost</h2><p class="muted mt-2 text-sm leading-6">Paste selectable quote text for local rule-based checks, then estimate the full cost of owning an item.</p><p class="mt-1 text-[.65rem] text-zinc-600">Local flags are heuristics, not proof of overcharging. For optional AI analysis or image review, use the AI Coach and verify every result.</p></div>
+        <div class="grid gap-3 xl:grid-cols-2"><article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Paste a quote or bill</p><h3 class="display-font mt-1 text-lg font-bold">Repeated charges & add-ons</h3></div><span class="risk-badge">ON-DEVICE CHECK</span></div><label for="quoteText" class="field-label mt-4">One line per charge · e.g. “Delivery ₹50”</label><textarea id="quoteText" class="input-control quote-area" rows="7">Laptop ₹52000
+Delivery charge ₹499
+Delivery charge ₹499
+Extended warranty ₹2999</textarea><button id="auditQuoteButton" class="action-button action-secondary mt-3" type="button">Review pasted lines</button><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Lines with prices</p><p id="quoteLineCount" class="metric tabular-nums">4</p></div><div class="result-well"><p class="result-label">Parsed quote total</p><p id="quoteTotal" class="metric tabular-nums">₹55,997.00</p></div></div><div id="quoteFlags" class="mt-3 space-y-2" aria-live="polite"></div><p class="mt-3 text-[.65rem] leading-5 text-zinc-500">Recognizes selectable text with a price at the end of each line. Image-only scans, PDFs without selectable text and unusual formats need manual review.</p></article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Plan beyond checkout</p><h3 class="display-font mt-1 text-lg font-bold">Total cost of ownership</h3></div><span class="risk-badge">CUSTOM ESTIMATE</span></div><div class="mt-4 grid gap-3 sm:grid-cols-2"><div><label for="tcoPurchase" class="field-label">Purchase price · ₹</label><input id="tcoPurchase" class="input-control" type="number" min="0" step="0.01" value="30000"></div><div><label for="tcoYears" class="field-label">Years owned</label><input id="tcoYears" class="input-control" type="number" min="1" max="30" step="1" value="5"></div><div><label for="tcoWarranty" class="field-label">Extra warranty · ₹</label><input id="tcoWarranty" class="input-control" type="number" min="0" step="0.01" value="1999"></div><div><label for="tcoMaintenance" class="field-label">Maintenance per year · ₹</label><input id="tcoMaintenance" class="input-control" type="number" min="0" step="0.01" value="1200"></div><div><label for="tcoConsumables" class="field-label">Consumables per year · ₹</label><input id="tcoConsumables" class="input-control" type="number" min="0" step="0.01" value="800"></div><div><label for="tcoSubscription" class="field-label">Related subscriptions / month · ₹</label><input id="tcoSubscription" class="input-control" type="number" min="0" step="0.01" value="0"></div><div class="sm:col-span-2"><label for="tcoResale" class="field-label">Estimated resale value at end · ₹</label><input id="tcoResale" class="input-control" type="number" min="0" step="0.01" value="5000"></div></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Estimated lifetime cost</p><p id="tcoTotal" class="metric tabular-nums text-emerald-200">₹36,999.00</p></div><div class="result-well"><p class="result-label">Average per month</p><p id="tcoMonthly" class="metric tabular-nums">₹616.65</p></div></div></article></div>
+      </section>
+      <section id="panel-decide" class="tab-panel" role="tabpanel" aria-labelledby="tab-decide" tabindex="0" data-panel="decide" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">12 · Make a confident decision</p><h2 class="section-heading">Deal score & decision lab</h2><p class="muted mt-2 text-sm leading-6">Use prices you observed, ask for a fair counteroffer, and compare the features that matter to you.</p><p class="mt-1 text-[.65rem] text-zinc-600">Scores and scripts are transparent heuristics based only on your inputs—not forecasts, market data or AI advice.</p></div>
+        <div class="grid gap-3 xl:grid-cols-2"><article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Buy now or wait?</p><h3 class="display-font mt-1 text-lg font-bold">Your deal score</h3></div><span id="dealScoreBadge" class="risk-badge">REVIEW THE RANGE</span></div><div class="mt-4 grid gap-3 sm:grid-cols-2"><div><label for="dealCurrent" class="field-label">Current price · ₹</label><input id="dealCurrent" class="input-control" type="number" min="0" step="0.01" value="7999"></div><div><label for="dealLow" class="field-label">Observed low · ₹</label><input id="dealLow" class="input-control" type="number" min="0" step="0.01" value="6999"></div><div><label for="dealAverage" class="field-label">Usual price · ₹</label><input id="dealAverage" class="input-control" type="number" min="0" step="0.01" value="8999"></div><div><label for="dealHigh" class="field-label">Observed high · ₹</label><input id="dealHigh" class="input-control" type="number" min="0" step="0.01" value="10999"></div><div><label for="saleDays" class="field-label">Days to a sale you expect</label><input id="saleDays" class="input-control" type="number" min="0" step="1" value="20"></div><div><label for="sellerTrust" class="field-label">Seller reliability · 1–5</label><input id="sellerTrust" class="input-control" type="number" min="1" max="5" step="1" value="4"></div><div class="sm:col-span-2"><label for="dealUrgency" class="field-label">How soon do you need it?</label><select id="dealUrgency" class="input-control"><option value="soon">Needed within a week</option><option value="flexible" selected>I can wait</option></select></div></div><div class="mt-4"><div class="mb-1.5 flex justify-between text-xs"><span class="text-zinc-400">Deal score</span><strong id="dealScoreValue" class="tabular-nums text-emerald-200">76 / 100</strong></div><div class="bar-track h-3"><div id="dealScoreBar" class="bar-fill" style="width:76%"></div></div></div><p id="dealAdvice" class="mt-3 text-sm leading-6 text-zinc-300">Based on your inputs, this price is near the low you observed.</p><p class="mt-2 text-[.65rem] leading-5 text-zinc-500">Past prices, stock levels and sale calendars are not fetched. Add your own observations; future prices are uncertain.</p></article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-start justify-between gap-3"><div><p class="eyebrow">Respectful counteroffer</p><h3 class="display-font mt-1 text-lg font-bold">Negotiation helper</h3></div><span class="risk-badge">EDIT BEFORE SENDING</span></div><div class="mt-4 grid gap-3 sm:grid-cols-2"><div><label for="negItem" class="field-label">Item</label><input id="negItem" class="input-control" type="text" value="Wireless headphones"></div><div><label for="negSeller" class="field-label">Seller type</label><select id="negSeller" class="input-control"><option value="local">Local shop</option><option value="online">Online seller</option><option value="private">Private seller</option></select></div><div><label for="negAsk" class="field-label">Asking price · ₹</label><input id="negAsk" class="input-control" type="number" min="0" step="0.01" value="18000"></div><div><label for="negMarket" class="field-label">Comparable price · ₹</label><input id="negMarket" class="input-control" type="number" min="0" step="0.01" value="16500"></div><div class="sm:col-span-2"><label for="negOffer" class="field-label">Your fair offer · ₹</label><input id="negOffer" class="input-control" type="number" min="0" step="0.01" value="15800"></div></div><button id="buildNegotiation" class="action-button action-secondary mt-3" type="button">Draft a message</button><textarea id="negotiationDraft" class="input-control quote-area mt-3" rows="4" aria-label="Editable negotiation message"></textarea><p class="mt-2 text-[.65rem] text-zinc-500">Uses your comparable price and offer as a starting point. Be truthful, courteous, and verify any price-match terms.</p></article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5 xl:col-span-2"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Side-by-side comparison</p><h3 class="display-font mt-1 text-lg font-bold">Spec & trade-off matrix</h3></div><p class="max-w-xl text-[.66rem] leading-5 text-zinc-500">Give each option a 1–5 score for the factors you care about, and set each factor’s importance. Review the specs and sources yourself.</p></div><div class="mt-4 grid gap-3 sm:grid-cols-3"><div><label for="specNameA" class="field-label">Option A</label><input id="specNameA" class="input-control" type="text" value="Model A"></div><div><label for="specNameB" class="field-label">Option B</label><input id="specNameB" class="input-control" type="text" value="Model B"></div><div class="hidden sm:block"></div></div><div class="mt-4 overflow-x-auto"><table class="spec-table w-full min-w-[620px]"><thead><tr><th>Factor</th><th>Importance · 1–5</th><th id="specHeadA">Model A · score 1–5</th><th id="specHeadB">Model B · score 1–5</th></tr></thead><tbody><tr><td><input id="specFactor1" class="input-control" type="text" value="Build quality" aria-label="Factor one"></td><td><input id="specWeight1" class="input-control" type="number" min="1" max="5" value="5" aria-label="Importance of factor one"></td><td><input id="specScoreA1" class="input-control" type="number" min="1" max="5" value="4" aria-label="Model A build quality score"></td><td><input id="specScoreB1" class="input-control" type="number" min="1" max="5" value="3" aria-label="Model B build quality score"></td></tr><tr><td><input id="specFactor2" class="input-control" type="text" value="Battery life" aria-label="Factor two"></td><td><input id="specWeight2" class="input-control" type="number" min="1" max="5" value="3" aria-label="Importance of factor two"></td><td><input id="specScoreA2" class="input-control" type="number" min="1" max="5" value="3" aria-label="Model A battery score"></td><td><input id="specScoreB2" class="input-control" type="number" min="1" max="5" value="5" aria-label="Model B battery score"></td></tr><tr><td><input id="specFactor3" class="input-control" type="text" value="Warranty" aria-label="Factor three"></td><td><input id="specWeight3" class="input-control" type="number" min="1" max="5" value="2" aria-label="Importance of factor three"></td><td><input id="specScoreA3" class="input-control" type="number" min="1" max="5" value="4" aria-label="Model A warranty score"></td><td><input id="specScoreB3" class="input-control" type="number" min="1" max="5" value="4" aria-label="Model B warranty score"></td></tr></tbody></table></div><div class="mt-3 grid gap-2 sm:grid-cols-2"><div class="result-well"><p id="specResultA" class="metric text-emerald-200">Model A weighted score: 74%</p></div><div class="result-well"><p id="specResultB" class="metric">Model B weighted score: 76%</p></div></div></article></div>
+      </section>
+      <section id="panel-ai" class="tab-panel" role="tabpanel" aria-labelledby="tab-ai" tabindex="0" data-panel="ai" hidden>
+        <div class="mb-5">
+          <p class="eyebrow mb-2">13 · Ask, inspect, and negotiate</p>
+          <h2 class="section-heading">AI buyer coach</h2>
+          <p class="muted mt-2 max-w-3xl text-sm leading-6">Ask shopping-literacy questions, review pasted quote text or a bill photo, and draft a respectful counteroffer from your numbers.</p>
+          <p class="mt-2 text-[.68rem] leading-5 text-amber-100/80">AI is optional and requires the Netlify backend and OpenAI configuration. Submitted messages, quote text, and selected images are sent to OpenAI. Remove names, addresses, account numbers, and payment details first. AI can make mistakes; verify every result.</p>
+        </div>
+        <div class="grid gap-3 xl:grid-cols-2">
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5 xl:row-span-2">
+            <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="eyebrow">Shopping questions</p><h3 class="display-font mt-1 text-lg font-bold">Ask the buyer coach</h3></div><button id="aiClearButton" class="action-button action-secondary" type="button">Clear chat</button></div>
+            <div class="my-4 flex flex-wrap gap-2">
+              <button class="preset-chip" type="button" data-ai-prompt="What should I compare before buying this item?">What should I compare?</button>
+              <button class="preset-chip" type="button" data-ai-prompt="Explain how to compare the total cost of two online offers in INR.">Compare total costs</button>
+              <button class="preset-chip" type="button" data-ai-prompt="What questions should I ask before accepting a no-cost EMI offer?">Check an EMI offer</button>
+            </div>
+            <div id="aiChatLog" class="chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+            <form id="aiChatForm" class="mt-3 flex flex-col gap-2 sm:flex-row">
+              <label class="sr-only" for="aiMessage">Your question</label>
+              <input id="aiMessage" class="input-control min-w-0 flex-1" type="text" maxlength="2000" placeholder="Ask a shopping question…" autocomplete="off">
+              <button id="aiSendButton" class="action-button action-primary" type="submit">Ask</button>
+            </form>
+            <p id="aiChatStatus" class="mt-2 text-xs text-zinc-500" role="status">Your chat stays on this page and is not saved.</p>
+          </article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5">
+            <div><p class="eyebrow">Quote & bill auditor</p><h3 class="display-font mt-1 text-lg font-bold">Review text or a photo</h3></div>
+            <label for="aiQuoteText" class="field-label mt-4">Paste one charge per line (optional)</label>
+            <textarea id="aiQuoteText" class="input-control quote-area" rows="5" maxlength="10000" placeholder="Product ₹12000&#10;Delivery ₹99&#10;Warranty ₹1499"></textarea>
+            <label for="quoteImage" class="field-label mt-3">Or choose a quote / bill image (PNG, JPEG, WebP; max 2 MB)</label>
+            <input id="quoteImage" class="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+            <button id="aiQuoteButton" class="action-button action-secondary mt-4" type="button">Analyze quote with AI</button>
+            <p id="aiQuoteStatus" class="mt-2 text-xs text-zinc-500" role="status">No quote sent yet.</p>
+            <div id="aiQuoteResult" class="ai-output mt-3" aria-live="polite"></div>
+          </article>
+          <article class="glass-panel rounded-[18px] p-4 sm:p-5">
+            <div><p class="eyebrow">Negotiation helper</p><h3 class="display-font mt-1 text-lg font-bold">Draft a fair counteroffer</h3></div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+              <div><label for="aiNegotiationItem" class="field-label">Item</label><input id="aiNegotiationItem" class="input-control" type="text" maxlength="120" value="Wireless headphones"></div>
+              <div><label for="aiNegotiationSeller" class="field-label">Seller type</label><select id="aiNegotiationSeller" class="input-control"><option>Local shop</option><option>Online seller</option><option>Private seller</option></select></div>
+              <div><label for="aiNegotiationAsk" class="field-label">Asking price · ₹</label><input id="aiNegotiationAsk" class="input-control" type="number" min="0" step="0.01" value="18000"></div>
+              <div><label for="aiNegotiationMarket" class="field-label">Comparable price · ₹</label><input id="aiNegotiationMarket" class="input-control" type="number" min="0" step="0.01" value="16500"></div>
+              <div class="sm:col-span-2"><label for="aiNegotiationOffer" class="field-label">Your offer · ₹</label><input id="aiNegotiationOffer" class="input-control" type="number" min="0" step="0.01" value="15800"></div>
+            </div>
+            <button id="aiNegotiationButton" class="action-button action-secondary mt-3" type="button">Draft with AI</button>
+            <p id="aiNegotiationStatus" class="mt-2 text-xs text-zinc-500" role="status">No AI draft generated yet.</p>
+            <label for="aiNegotiationDraft" class="field-label mt-3">Editable draft</label>
+            <textarea id="aiNegotiationDraft" class="input-control quote-area" rows="4" placeholder="Your draft will appear here."></textarea>
+          </article>
+        </div>
+        <div class="soft-panel mt-3 rounded-xl p-3 text-[.68rem] leading-5 text-zinc-400">AI does not fetch retailer prices, verify coupons, or know current stock by default. Price history is based on observations saved in this browser; automated retailer feeds and background alerts need separate data and notification services.</div>
       </section>
     </main>
     <footer class="footer-line mt-5 flex flex-col items-center justify-between gap-2 py-5 text-center text-[.64rem] sm:flex-row sm:text-left"><span>Grade 8 Financial Literacy PBL • 2026 Smart Consumer Initiative • Backed by Behavioral Economics Research</span><span class="text-zinc-600">Think clearly. Spend intentionally.</span></footer>
