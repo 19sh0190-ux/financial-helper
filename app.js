@@ -12,6 +12,13 @@
   const setText = (id, value) => { byId(id).textContent = value; };
   let toastTimer;
   let deferredInstallPrompt = null;
+  const defaultCartItems = [
+    { id: 1, name: "School supplies", price: 650, type: "need" },
+    { id: 2, name: "Vegetables", price: 200, type: "need" },
+    { id: 3, name: "Treat snack", price: 200, type: "want" }
+  ];
+  let cartItems = defaultCartItems.map((item) => ({ ...item }));
+  let nextCartItemId = 4;
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -111,7 +118,7 @@
     setText("bogoCount", String(totalItems));
 
     const cartBill = readNumber("cartBill");
-    const advertisedPct = readNumber("cashbackPct");
+    const advertisedPct = clamp(readNumber("cashbackPct"), 0, 100);
     const cap = readNumber("cashbackCap");
     const actual = Math.min(cartBill * (advertisedPct / 100), cap);
     const actualPct = cartBill > 0 ? (actual / cartBill) * 100 : null;
@@ -123,12 +130,12 @@
     byId("cashbackVisual").style.width = advertisedPct > 0 && actualPct !== null ? `${clamp((actualPct / advertisedPct) * 100, 0, 100)}%` : "0%";
   }
 
-  // Tool 3: checked tactics update both the tactile cards and the five-step risk meter.
+  // Tool 3: checked tactics update both the tactile cards and six-step risk meter.
   function calculateTrapScore() {
     const checks = [...document.querySelectorAll("[data-trap]")];
     const count = checks.filter((check) => check.checked).length;
     const level = count === 0 ? "low" : count <= 2 ? "medium" : "high";
-    setText("trapCount", String(count));
+    setText("trapCount", `${count} / 6`);
     document.querySelectorAll("[data-risk-segment]").forEach((segment, index) => {
       segment.classList.remove("active", "low", "medium", "high");
       if (index < count) segment.classList.add("active", level);
@@ -178,6 +185,148 @@
     }
   }
 
+  // Compare packs on a common unit basis and report a positive change as hidden inflation.
+  function calculateShrinkflation() {
+    const unit = byId("shrinkUnit").value;
+    const unitLabel = unit === "pieces" ? "piece" : unit;
+    const oldQuantity = readNumber("oldQuantity");
+    const newQuantity = readNumber("newQuantity");
+    const oldPrice = readNumber("oldPrice");
+    const newPrice = readNumber("newPrice");
+    const oldUnit = oldQuantity > 0 ? oldPrice / oldQuantity : null;
+    const newUnit = newQuantity > 0 ? newPrice / newQuantity : null;
+    setText("oldUnitPrice", oldUnit === null ? "Enter quantity" : `${formatMoney(oldUnit, 4)} / ${unitLabel}`);
+    setText("newUnitPrice", newUnit === null ? "Enter quantity" : `${formatMoney(newUnit, 4)} / ${unitLabel}`);
+    setText("weightLost", oldQuantity > 0 ? `${(((oldQuantity - newQuantity) / oldQuantity) * 100).toFixed(1)}%` : "—");
+    setText("hiddenHike", oldUnit !== null && oldUnit > 0 && newUnit !== null ? `${(((newUnit - oldUnit) / oldUnit) * 100).toFixed(1)}%` : "—");
+    const alert = byId("shrinkAlert");
+    const shrink = oldQuantity > newQuantity && newPrice >= oldPrice && oldUnit !== null && newUnit !== null && newUnit > oldUnit;
+    alert.textContent = shrink ? "Stealth inflation alert · less product for the same-or-higher price" : newUnit !== null && oldUnit !== null && newUnit > oldUnit ? "Unit price increased" : "No unit-price increase detected";
+    alert.className = `mt-2 text-sm font-extrabold ${shrink || (newUnit !== null && oldUnit !== null && newUnit > oldUnit) ? "text-amber-200" : "text-emerald-200"}`;
+  }
+
+  // A transparent annualized estimate converts the added total cost over the EMI term to a yearly rate.
+  function calculateEmi() {
+    const price = readNumber("emiPrice");
+    const months = readNumber("emiMonths");
+    const extras = readNumber("processingFee") + readNumber("hiddenCharges") + readNumber("foregoneDiscount");
+    const total = price + extras;
+    const annualRate = price > 0 && months > 0 ? ((Math.pow(total / price, 12 / months) - 1) * 100) : null;
+    setText("emiTrueTotal", formatMoney(total));
+    setText("emiExtra", formatMoney(extras));
+    setText("emiAnnualRate", annualRate === null || !Number.isFinite(annualRate) ? "Add product price" : `${annualRate.toFixed(1)}%`);
+  }
+
+  // Convert any billing cycle to a repeated contribution schedule for the long-term illustration.
+  function calculateSubscription() {
+    const name = byId("serviceName").value.trim() || "This subscription";
+    const fee = readNumber("subscriptionFee");
+    const yearlyBilling = byId("billingCycle").value === "yearly";
+    const annualCost = fee * (yearlyBilling ? 1 : 12);
+    const fiveYearCost = annualCost * 5;
+    const periods = yearlyBilling ? 10 : 120;
+    const periodicRate = yearlyBilling ? 0.08 : Math.pow(1.08, 1 / 12) - 1;
+    const futureValue = periodicRate > 0 ? fee * ((Math.pow(1 + periodicRate, periods) - 1) / periodicRate) : fee * periods;
+    setText("subscriptionLabel", `${name} · ${formatMoney(fee)} / ${yearlyBilling ? "year" : "month"}`);
+    setText("drainOneYear", formatMoney(annualCost));
+    setText("drainFiveYears", formatMoney(fiveYearCost));
+    setText("subscriptionWealth", formatMoney(futureValue));
+  }
+
+  function renderCartItems() {
+    const list = byId("cartItems");
+    list.replaceChildren();
+    cartItems.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "cart-item";
+      const details = document.createElement("div");
+      details.className = "min-w-0";
+      const title = document.createElement("p");
+      title.className = "truncate text-xs font-bold text-zinc-100";
+      title.textContent = item.name;
+      const category = document.createElement("span");
+      category.className = `mt-1 inline-block text-[.62rem] font-bold uppercase tracking-wide ${item.type === "need" ? "text-emerald-200" : "text-amber-200"}`;
+      category.textContent = item.type;
+      details.append(title, category);
+      const right = document.createElement("div");
+      right.className = "flex shrink-0 items-center gap-2";
+      const price = document.createElement("strong");
+      price.className = "tabular-nums text-xs text-zinc-200";
+      price.textContent = formatMoney(item.price);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "cart-remove";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${item.name}`);
+      remove.dataset.removeCartItem = String(item.id);
+      right.append(price, remove);
+      row.append(details, right);
+      list.append(row);
+    });
+    byId("cartEmpty").hidden = cartItems.length > 0;
+  }
+
+  function calculateCart() {
+    const budget = readNumber("targetBudget");
+    const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+    const needs = cartItems.filter((item) => item.type === "need").reduce((sum, item) => sum + item.price, 0);
+    const wants = cartItems.filter((item) => item.type === "want").reduce((sum, item) => sum + item.price, 0);
+    const spentPct = budget > 0 ? (total / budget) * 100 : (total > 0 ? 100 : 0);
+    const needPct = total > 0 ? (needs / total) * 100 : 0;
+    const wantPct = total > 0 ? (wants / total) * 100 : 0;
+    const overBudget = total > budget;
+    const tooManyWants = wantPct > 30;
+    setText("cartTotal", formatMoney(total));
+    setText("budgetRemaining", formatMoney(budget - total));
+    setText("budgetPercent", `${spentPct.toFixed(1)}%`);
+    setText("needsShare", `${needPct.toFixed(1)}%`);
+    setText("wantsShare", `${wantPct.toFixed(1)}%`);
+    byId("budgetBar").style.width = `${clamp(spentPct, 0, 100)}%`;
+    byId("budgetBar").classList.toggle("secondary", overBudget);
+    const status = byId("cartStatus");
+    status.className = `risk-badge${overBudget ? " high" : tooManyWants ? " medium" : ""}`;
+    setText("cartStatus", overBudget ? "OVER BUDGET" : tooManyWants ? "WANTS OVER 30%" : "ON TRACK");
+    const warning = byId("cartWarning");
+    warning.hidden = !overBudget && !tooManyWants;
+    if (overBudget && tooManyWants) setText("cartWarningText", "Over budget and wants exceed 30% of your cart. Pause and remove an item or revisit your target.");
+    else if (overBudget) setText("cartWarningText", `Your cart is ${formatMoney(total - budget)} over budget. Review the list before checkout.`);
+    else if (tooManyWants) setText("cartWarningText", "Wants are over 30% of your cart. Check which extras matter most before checkout.");
+  }
+
+  function addCartItem(event) {
+    event.preventDefault();
+    const name = byId("cartItemName").value.trim();
+    const price = Number(byId("cartItemPrice").value);
+    if (!name || !Number.isFinite(price) || price <= 0) {
+      showToast("Enter an item name and a price greater than ₹0.");
+      return;
+    }
+    cartItems.push({ id: nextCartItemId++, name, price, type: byId("cartItemType").value });
+    byId("cartForm").reset();
+    renderCartItems();
+    recalculateAll();
+  }
+
+  function updateSavingsPill() {
+    const [a, b] = getProducts();
+    let total = 0;
+    if (a.perUnit !== null && b.perUnit !== null) total += Math.abs(a.perUnit - b.perUnit) * Math.min(a.quantity, b.quantity);
+    const buy = readNumber("buyX");
+    const free = readNumber("getY");
+    const itemPrice = readNumber("itemPrice");
+    if (buy + free > 0) total += itemPrice * free;
+    const bill = readNumber("cartBill");
+    if (bill > 0) total += Math.min(bill * clamp(readNumber("cashbackPct"), 0, 100) / 100, readNumber("cashbackCap"));
+    const oldQty = readNumber("oldQuantity");
+    const newQty = readNumber("newQuantity");
+    const oldPrice = readNumber("oldPrice");
+    const newPrice = readNumber("newPrice");
+    if (oldQty > 0 && newQty > 0) total += Math.max(0, (newPrice / newQty - oldPrice / oldQty) * newQty);
+    setText("smartSavingsValue", formatMoney(total));
+    setText("smartSavingsMeta", "Potential savings across your comparisons");
+    byId("savingsPill").classList.toggle("savings-active", total > 0);
+  }
+
   // Every tool is recalculated from one guarded event boundary so input mistakes stay recoverable.
   function recalculateAll() {
     try {
@@ -185,6 +334,11 @@
       calculateOffers();
       calculateTrapScore();
       calculateValue();
+      calculateShrinkflation();
+      calculateEmi();
+      calculateSubscription();
+      calculateCart();
+      updateSavingsPill();
     } catch (error) {
       console.error("Smart Buyer calculation error:", error);
       showToast("A calculation could not be updated. Check the entered values and try again.");
@@ -222,7 +376,7 @@
       byId(`quantity${suffix}`).value = quantity;
     });
     document.querySelectorAll("[data-preset]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.preset === name)));
-    calculateUnitPrices();
+    recalculateAll();
   }
 
   function resetApp() {
@@ -230,21 +384,32 @@
       if (input.type === "checkbox" || input.type === "radio") input.checked = input.defaultChecked;
       else input.value = input.defaultValue;
     });
-    document.querySelectorAll("select").forEach((select) => { select.value = select.options[0].value; });
+    document.querySelectorAll("select").forEach((select) => {
+      const selectedDefault = [...select.options].find((option) => option.defaultSelected);
+      select.value = selectedDefault ? selectedDefault.value : select.options[0].value;
+    });
     document.querySelectorAll("[data-preset]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.preset === "rice")));
     document.querySelectorAll("[data-category]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.category === "want")));
     byId("estimatedUses").value = "20";
+    cartItems = defaultCartItems.map((item) => ({ ...item }));
+    nextCartItemId = 4;
+    renderCartItems();
     activateTab("unit");
     recalculateAll();
-    showToast("Everything is reset to the sample comparison.");
+    showToast("All eight tools are reset to their shopping examples.");
   }
 
   function shareSummary() {
     const report = [
       "Smart Buyer: Best Deal Finder",
       `Unit Price: ${byId("unitWinner").textContent}`,
-      `Marketing Trap Score: ${byId("trapCount").textContent} / 5 traps`,
-      `Value Check Cost-Per-Use: ${byId("costPerUse").textContent}`
+      `Offer Decoder: ${byId("actualCashback").textContent} cashback at ${byId("cashbackDiscount").textContent} actual rate`,
+      `Marketing Trap Score: ${byId("trapCount").textContent} tactics`,
+      `Need / Want: ${byId("costPerUse").textContent} per use; 5-year value ${byId("opportunityCost").textContent}`,
+      `Shrinkflation: ${byId("hiddenHike").textContent} hidden unit-price change`,
+      `EMI: ${byId("emiTrueTotal").textContent} total; ${byId("emiAnnualRate").textContent} estimated annual cost rate`,
+      `Subscription: ${byId("drainOneYear").textContent} one-year drain; ${byId("subscriptionWealth").textContent} illustrative 10-year invested value`,
+      `Smart Cart: ${byId("cartTotal").textContent} of ${formatMoney(readNumber("targetBudget"))} budget; wants are ${byId("wantsShare").textContent}`
     ].join("\n");
     const textarea = document.createElement("textarea");
     textarea.value = report;
@@ -259,28 +424,17 @@
   }
 
   function makeManifestUrl() {
-    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#34d399' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#34d399'/><circle cx='142' cy='158' r='10' fill='#34d399'/></svg>";
+    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#34d399' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#34d399'/><circle cx='142' cy='158' r='10' fill='#34d399'/></svg>";
     const icon = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
-    const manifest = { name: "Smart Buyer: Best Deal Finder", short_name: "Smart Buyer", start_url: window.location.href, scope: new URL(".", window.location.href).href, display: "standalone", background_color: "#050806", theme_color: "#050806", icons: [{ src: icon, sizes: "192x192 512x512", type: "image/svg+xml", purpose: "any" }] };
+    const manifest = { name: "Smart Buyer: Best Deal Finder", short_name: "Smart Buyer", description: "A Grade 8 financial literacy toolkit for smarter shopping decisions.", start_url: window.location.href, scope: new URL(".", window.location.href).href, display: "standalone", background_color: "#050806", theme_color: "#050806", icons: [{ src: icon, sizes: "any", type: "image/svg+xml", purpose: "any" }] };
     return `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`;
   }
 
-  // A hosted build can embed its split assets into the requested single-file download.
-  async function downloadStandaloneFile() {
+  // The downloaded app is self-contained too; no sibling CSS or script files are needed.
+  function downloadStandaloneFile() {
     try {
-      const [cssResponse, jsResponse] = await Promise.all([fetch("./styles.css"), fetch("./app.js")]);
-      if (!cssResponse.ok || !jsResponse.ok) throw new Error("App source files are unavailable");
-      const [cssText, jsText] = await Promise.all([cssResponse.text(), jsResponse.text()]);
       const standalone = document.documentElement.cloneNode(true);
-      const cssLink = standalone.querySelector('link[href="./styles.css"]');
-      const inlineStyle = document.createElement("style");
-      inlineStyle.textContent = cssText;
-      cssLink.replaceWith(inlineStyle);
-      const appScript = standalone.querySelector('script[src="./app.js"]');
-      const inlineScript = document.createElement("script");
-      inlineScript.textContent = jsText;
-      appScript.replaceWith(inlineScript);
-      standalone.querySelector('link[rel="manifest"]').href = makeManifestUrl();
+      standalone.querySelector('link[rel="manifest"]').setAttribute("href", makeManifestUrl());
       const blob = new Blob(["<!doctype html>\n", standalone.outerHTML], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -327,13 +481,35 @@
         const category = button.dataset.category;
         byId("purchaseCategory").value = category;
         document.querySelectorAll("[data-category]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-        calculateValue();
+        recalculateAll();
       });
     });
     document.querySelectorAll("[data-uses]").forEach((button) => button.addEventListener("click", () => {
       byId("estimatedUses").value = button.dataset.uses;
-      calculateValue();
+      recalculateAll();
     }));
+    document.querySelectorAll("[data-subscription]").forEach((button) => button.addEventListener("click", () => {
+      const examples = {
+        gaming: ["Gaming Pass", 149],
+        media: ["Music / Video App", 199],
+        cloud: ["Cloud / App Trial", 299]
+      };
+      const selection = examples[button.dataset.subscription];
+      if (!selection) return;
+      byId("serviceName").value = selection[0];
+      byId("subscriptionFee").value = String(selection[1]);
+      byId("billingCycle").value = "monthly";
+      recalculateAll();
+    }));
+    byId("cartForm").addEventListener("submit", addCartItem);
+    byId("cartItems").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-cart-item]");
+      if (!button) return;
+      const id = Number(button.dataset.removeCartItem);
+      cartItems = cartItems.filter((item) => item.id !== id);
+      renderCartItems();
+      recalculateAll();
+    });
     byId("resetButton").addEventListener("click", resetApp);
     byId("shareButton").addEventListener("click", shareSummary);
     byId("installButton").addEventListener("click", installOrDownload);
@@ -348,15 +524,14 @@
     });
   }
 
-  function registerOfflineSupport() {
-    if (!("serviceWorker" in navigator) || !/^https?:$/.test(window.location.protocol)) return;
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => console.info("Offline support is unavailable here:", error));
-  }
-
   function initialize() {
     bindEvents();
+    const manifestLink = document.createElement("link");
+    manifestLink.rel = "manifest";
+    manifestLink.href = makeManifestUrl();
+    document.head.append(manifestLink);
+    renderCartItems();
     recalculateAll();
-    registerOfflineSupport();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
