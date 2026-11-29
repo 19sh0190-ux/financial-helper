@@ -25,10 +25,6 @@
   let watchStorageWarning = "";
   let marketplacePotentialSavings = 0;
   let couponPotentialSavings = 0;
-  let aiChatMessages = [];
-  let aiChatGeneration = 0;
-  let aiQuoteGeneration = 0;
-  let aiNegotiationGeneration = 0;
 
   function createDefaultWatchlist() {
     return [{
@@ -724,169 +720,6 @@
     byId("negotiationDraft").value = `${seller} ${item}. ${detail} ${close}`;
   }
 
-  function renderAiMessages() {
-    const log = byId("aiChatLog");
-    log.replaceChildren();
-    const messages = aiChatMessages.length
-      ? aiChatMessages
-      : [{ role: "assistant", content: "Hi! I can help compare a deal, understand fees, or plan questions to ask a seller. I cannot verify live prices or coupon codes." }];
-    messages.forEach((message) => {
-      const bubble = document.createElement("p");
-      bubble.className = `chat-bubble ${message.role === "user" ? "user" : "assistant"}`;
-      bubble.textContent = message.content;
-      log.append(bubble);
-    });
-  }
-
-  function setAiStatus(id, message, isError = false) {
-    const status = byId(id);
-    status.textContent = message;
-    status.classList.toggle("text-rose-200", isError);
-    status.classList.toggle("text-zinc-500", !isError);
-  }
-
-  async function requestAi(payload) {
-    let response;
-    try {
-      response = await fetch("/api/deal-assistant", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-    } catch (error) {
-      console.error("Could not reach the Smart Buyer AI function:", error);
-      throw new Error("AI is unavailable here. Deploy the app with its Netlify function and configure the service first.");
-    }
-    let result;
-    try {
-      result = await response.json();
-    } catch (error) {
-      console.error("Could not read the Smart Buyer AI response:", error);
-      if (!response.ok) throw new Error(`The AI endpoint returned HTTP ${response.status}. Confirm the app is deployed on its configured Netlify site.`);
-      throw new Error("The AI service returned an unreadable response. Please retry.");
-    }
-    if (!response.ok) throw new Error(result.error || `The AI request failed (${response.status}).`);
-    if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error("The AI service returned an empty answer. Please retry.");
-    return result.reply.trim();
-  }
-
-  async function sendAiMessage(event) {
-    event.preventDefault();
-    const input = byId("aiMessage");
-    const text = input.value.trim();
-    if (!text) {
-      setAiStatus("aiChatStatus", "Type a question first.", true);
-      return;
-    }
-    if (text.length > 2000) {
-      setAiStatus("aiChatStatus", "Keep each message under 2,000 characters.", true);
-      return;
-    }
-    const button = byId("aiSendButton");
-    const generation = aiChatGeneration;
-    button.disabled = true;
-    aiChatMessages.push({ role: "user", content: text });
-    renderAiMessages();
-    input.value = "";
-    setAiStatus("aiChatStatus", "Thinking…");
-    try {
-      const reply = await requestAi({ mode: "chat", messages: aiChatMessages.slice(-12) });
-      if (generation !== aiChatGeneration) return;
-      aiChatMessages.push({ role: "assistant", content: reply });
-      aiChatMessages = aiChatMessages.slice(-12);
-      renderAiMessages();
-      setAiStatus("aiChatStatus", "Answer generated. Verify prices and terms with the seller.");
-    } catch (error) {
-      if (generation !== aiChatGeneration) return;
-      console.error("Smart Buyer chat request failed:", error);
-      aiChatMessages.pop();
-      renderAiMessages();
-      input.value = text;
-      setAiStatus("aiChatStatus", error.message, true);
-    } finally {
-      button.disabled = false;
-      input.focus();
-    }
-  }
-
-  function readImageAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      if (!file.type || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-        reject(new Error("Choose a PNG, JPEG, or WebP image."));
-        return;
-      }
-      if (file.size > 2 * 1024 * 1024) {
-        reject(new Error("Choose an image smaller than 2 MB."));
-        return;
-      }
-      const reader = new FileReader();
-      reader.addEventListener("load", () => {
-        if (typeof reader.result !== "string") {
-          reject(new Error("The selected image could not be read."));
-          return;
-        }
-        resolve(reader.result);
-      }, { once: true });
-      reader.addEventListener("error", () => reject(reader.error || new Error("The selected image could not be read.")), { once: true });
-      reader.readAsDataURL(file);
-    });
-  }
-
-  async function auditQuoteWithAi() {
-    const quoteText = byId("aiQuoteText").value.trim();
-    const file = byId("quoteImage").files[0];
-    if (!quoteText && !file) {
-      setAiStatus("aiQuoteStatus", "Paste quote lines or choose an image first.", true);
-      return;
-    }
-    const button = byId("aiQuoteButton");
-    const generation = aiQuoteGeneration;
-    button.disabled = true;
-    button.textContent = "Reviewing…";
-    setAiStatus("aiQuoteStatus", "Reading the supplied quote…");
-    try {
-      const imageDataUrl = file ? await readImageAsDataUrl(file) : "";
-      const reply = await requestAi({ mode: "quote-audit", quoteText, imageDataUrl });
-      if (generation !== aiQuoteGeneration) return;
-      byId("aiQuoteResult").textContent = reply;
-      setAiStatus("aiQuoteStatus", "AI review complete. Check every amount and flag against the original.");
-    } catch (error) {
-      if (generation !== aiQuoteGeneration) return;
-      console.error("AI quote review failed:", error);
-      setAiStatus("aiQuoteStatus", error.message, true);
-    } finally {
-      button.disabled = false;
-      button.textContent = "Analyze quote with AI";
-    }
-  }
-
-  async function draftNegotiationWithAi() {
-    const button = byId("aiNegotiationButton");
-    const generation = aiNegotiationGeneration;
-    button.disabled = true;
-    button.textContent = "Drafting…";
-    setAiStatus("aiNegotiationStatus", "Preparing a respectful draft…");
-    try {
-      const reply = await requestAi({
-        mode: "negotiation",
-        item: byId("aiNegotiationItem").value,
-        seller: byId("aiNegotiationSeller").selectedOptions[0].textContent,
-        askingPrice: readNumber("aiNegotiationAsk"),
-        comparablePrice: readNumber("aiNegotiationMarket"),
-        offer: readNumber("aiNegotiationOffer")
-      });
-      if (generation !== aiNegotiationGeneration) return;
-      byId("aiNegotiationDraft").value = reply;
-      setAiStatus("aiNegotiationStatus", "Draft ready. Edit it and verify any claim before sending.");
-    } catch (error) {
-      if (generation !== aiNegotiationGeneration) return;
-      console.error("AI negotiation draft failed:", error);
-      setAiStatus("aiNegotiationStatus", error.message, true);
-    } finally {
-      button.disabled = false;
-      button.textContent = "Draft with AI";
-    }
-  }
 
   function calculateNewTools() {
     calculateMarketplace();
@@ -1001,15 +834,6 @@
     nextCartItemId = 4;
     watchlist = createDefaultWatchlist();
     selectedWatchId = watchlist[0].id;
-    aiChatGeneration += 1;
-    aiQuoteGeneration += 1;
-    aiNegotiationGeneration += 1;
-    aiChatMessages = [];
-    renderAiMessages();
-    byId("aiQuoteResult").textContent = "";
-    setAiStatus("aiChatStatus", "Your chat stays on this page and is not saved.");
-    setAiStatus("aiQuoteStatus", "No quote sent yet.");
-    setAiStatus("aiNegotiationStatus", "No AI draft generated yet.");
     saveWatchlist();
     renderCartItems();
     renderWatchlist();
@@ -1182,21 +1006,6 @@
     });
     byId("shareWatchButton").addEventListener("click", shareWatchedProduct);
     byId("auditQuoteButton").addEventListener("click", recalculateAll);
-    byId("aiChatForm").addEventListener("submit", sendAiMessage);
-    byId("aiQuoteButton").addEventListener("click", auditQuoteWithAi);
-    byId("aiNegotiationButton").addEventListener("click", draftNegotiationWithAi);
-    byId("aiClearButton").addEventListener("click", () => {
-      aiChatGeneration += 1;
-      aiChatMessages = [];
-      renderAiMessages();
-      setAiStatus("aiChatStatus", "Chat cleared. This conversation is not saved.");
-    });
-    document.querySelectorAll("[data-ai-prompt]").forEach((button) => {
-      button.addEventListener("click", () => {
-        byId("aiMessage").value = button.dataset.aiPrompt;
-        byId("aiMessage").focus();
-      });
-    });
     byId("buildNegotiation").addEventListener("click", () => {
       try {
         buildNegotiationDraft();
@@ -1223,7 +1032,6 @@
     watchlist = loadWatchlist();
     selectedWatchId = watchlist.length ? watchlist[0].id : null;
     bindEvents();
-    renderAiMessages();
     const manifestLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
     manifestLink.rel = "manifest";
     manifestLink.href = makeManifestUrl();
