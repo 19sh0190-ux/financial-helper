@@ -22,6 +22,9 @@
   --mint: #10b981;
   --emerald: #059669;
   --amber: #fbbf24;
+  --gold: #d4af37;
+  --gold-light: #f4d675;
+  --gold-dark: #a67c00;
   --crimson: #fb7185;
   --display: "Plus Jakarta Sans", sans-serif;
   --body: Inter, sans-serif;
@@ -65,7 +68,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   -webkit-backdrop-filter: blur(12px);
 }
 .soft-panel { border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03); }
-.eyebrow { color: #8de0b7; font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.eyebrow { color: #d8b84a; font-size: .68rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.hero-title-accent { color: var(--gold-light); }
 .muted { color: var(--muted); }
 .brand-mark {
   position: relative;
@@ -74,13 +78,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   height: 56px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(110, 231, 183, .45);
+  border: 1px solid rgba(212, 175, 55, .58);
   border-radius: 17px;
-  color: #6ee7b7;
-  background: linear-gradient(145deg, rgba(52, 211, 153, .2), rgba(16, 185, 129, .045));
-  box-shadow: 0 0 34px rgba(16, 185, 129, .18), inset 0 1px rgba(255,255,255,.1);
+  color: var(--gold-light);
+  background: linear-gradient(145deg, rgba(212, 175, 55, .2), rgba(166, 124, 0, .055));
+  box-shadow: 0 0 34px rgba(212, 175, 55, .16), inset 0 1px rgba(255, 239, 175, .12);
 }
-.brand-mark::after { position: absolute; inset: -5px; border: 1px solid rgba(52, 211, 153, .12); border-radius: 21px; content: ""; }
+.brand-mark::after { position: absolute; inset: -5px; border: 1px solid rgba(212, 175, 55, .16); border-radius: 21px; content: ""; }
 .hero-title { font-size: clamp(1.7rem, 3vw, 2.45rem); line-height: 1.12; font-weight: 800; letter-spacing: -.035em; }
 .action-button {
   display: inline-flex;
@@ -106,13 +110,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   min-width: 210px;
   align-items: center;
   gap: 12px;
-  border: 1px solid rgba(16, 185, 129, .34);
+  border: 1px solid rgba(212, 175, 55, .38);
   border-radius: 15px;
   padding: 11px 15px;
-  background: linear-gradient(115deg, rgba(16, 185, 129, .2), rgba(8, 21, 14, .94) 72%);
-  box-shadow: 0 0 34px rgba(16, 185, 129, .12), inset 0 1px rgba(255,255,255,.045);
+  background: linear-gradient(115deg, rgba(212, 175, 55, .14), rgba(8, 21, 14, .94) 72%);
+  box-shadow: 0 0 34px rgba(212, 175, 55, .1), inset 0 1px rgba(255, 239, 175, .055);
 }
-.savings-orb { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 11px; color: #040806; background: #10b981; }
+.savings-orb { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 11px; color: #090804; background: linear-gradient(135deg, var(--gold-light), var(--gold)); box-shadow: 0 5px 18px rgba(212, 175, 55, .2); }
 .savings-value { color: #a7f3d0; font-size: 1.05rem; font-weight: 800; text-shadow: 0 0 22px rgba(16, 185, 129, .38); }
 .top-toast {
   position: fixed;
@@ -152,6 +156,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .tool-tab svg { width: 17px; height: 17px; opacity: .82; }
 .tool-tab:hover { color: #e8f5ed; background: rgba(255,255,255,.035); }
 .tool-tab[aria-selected="true"] { color: #040806; border-color: rgba(110, 231, 183, .72); background: #10b981; box-shadow: 0 5px 22px rgba(16, 185, 129, .24), inset 0 1px rgba(255,255,255,.42); }
+.tool-tab[aria-selected="true"] { border-color: rgba(244, 214, 117, .82); background: linear-gradient(135deg, var(--gold-light), var(--gold)); box-shadow: 0 6px 24px rgba(212, 175, 55, .22), inset 0 1px rgba(255, 248, 210, .48); }
 .tool-tab[aria-selected="true"] svg { opacity: 1; }
 .tab-panel { animation: panel-in .32s ease both; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -200,9 +205,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .input-control::placeholder { color: #72877b; }
 .input-control[type="number"] { font-weight: 650; }
 .unit-card { position: relative; overflow: hidden; border-radius: 17px; padding: 19px; transition: border-color .25s, box-shadow .25s, transform .25s; }
-.unit-card.winner { border-color: #10b981; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .28), 0 0 34px rgba(110, 231, 183, .22); }
-.unit-card.winner::before { position: absolute; top: 0; right: 0; left: 0; height: 2px; background: linear-gradient(90deg, transparent, #10b981, transparent); content: ""; }
-.winner-badge { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(167, 243, 208, .88); border-radius: 999px; padding: 5px 9px; color: #040806; background: linear-gradient(135deg, #34d399, #10b981); box-shadow: 0 0 18px rgba(110, 231, 183, .28); font-size: .63rem; font-weight: 850; letter-spacing: .04em; animation: badge-in .28s ease both; }
+.unit-card.winner { border-color: var(--gold); box-shadow: inset 0 0 0 1px rgba(212, 175, 55, .22), 0 0 34px rgba(212, 175, 55, .18); }
+.unit-card.winner::before { position: absolute; top: 0; right: 0; left: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-light), var(--gold), transparent); content: ""; }
+.winner-badge { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgba(244, 214, 117, .95); border-radius: 999px; padding: 5px 9px; color: #090804; background: linear-gradient(135deg, var(--gold-light), var(--gold)); box-shadow: 0 0 18px rgba(212, 175, 55, .25); font-size: .63rem; font-weight: 850; letter-spacing: .04em; animation: badge-in .28s ease both; }
 @keyframes badge-in { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
 .result-well { border: 1px solid rgba(255, 255, 255, .07); border-radius: 12px; padding: 13px; background: rgba(255, 255, 255, .03); }
 .result-label { color: #8fa498; font-size: .66rem; font-weight: 650; }
@@ -374,6 +379,141 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .action-button:disabled { transform: none; opacity: .58; cursor: wait; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+/* Full-gold visual system */
+:root {
+  --mint: #d4af37;
+  --emerald: #a67c00;
+  --line: rgba(212, 175, 55, .24);
+  --muted: #b5aa82;
+}
+body {
+  background: radial-gradient(circle at top, #2a2108 0%, #090806 65%);
+}
+.ambient-grid {
+  background-image: linear-gradient(rgba(244, 214, 117, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 214, 117, .055) 1px, transparent 1px);
+}
+.eyebrow, .muted, .app-tagline, .app-header-meta, .footer-line,
+.field-label, .result-label, .loading-subtitle, .loading-caption {
+  color: #d8c98d;
+}
+.brand-mark,
+.savings-orb,
+.tool-tab[aria-selected="true"],
+.segment-button[aria-pressed="true"],
+.action-primary,
+.winner-badge,
+.savings-badge,
+.risk-badge,
+.trap-card.is-checked {
+  background: linear-gradient(135deg, #f4d675, #d4af37) !important;
+  color: #171204 !important;
+  border-color: #f4d675 !important;
+  box-shadow: 0 7px 22px rgba(212, 175, 55, .22), inset 0 1px rgba(255, 248, 210, .48) !important;
+}
+.brand-mark, .app-header, .glass-panel, .savings-pill, .toast-inner,
+.unit-card.winner, .cooldown-card, .chat-log, .chat-bubble,
+.ai-output, .result-well, .input-control, .unit-select, .soft-panel {
+  border-color: rgba(212, 175, 55, .38) !important;
+}
+.brand-mark::after, .app-header::before, .unit-card.winner::before,
+.loading-card::before, .savings-badge-dot, .app-meta-dot {
+  background: linear-gradient(90deg, transparent, #f4d675, #d4af37, transparent) !important;
+  border-color: rgba(244, 214, 117, .35) !important;
+  box-shadow: 0 0 12px rgba(212, 175, 55, .38) !important;
+}
+.action-secondary:hover, .preset-chip:hover, .preset-chip[aria-pressed="true"],
+.quick-use:hover, .trap-card:hover, .input-control:focus, .icon-button:hover,
+.toast-close:hover, .file-input::file-selector-button {
+  color: #f4d675 !important;
+  border-color: rgba(244, 214, 117, .62) !important;
+  background: rgba(212, 175, 55, .12) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16) !important;
+}
+.bar-fill, .growth-fill.future, .loading-progress span,
+.risk-segment.active.low, .cashback-bar {
+  background: linear-gradient(90deg, #a67c00, #f4d675) !important;
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 12px rgba(212, 175, 55, .24) !important;
+}
+.bar-track, .growth-track, .segmented, .risk-segment,
+.loading-progress, .trap-check {
+  border-color: rgba(212, 175, 55, .22) !important;
+  accent-color: #d4af37;
+}
+
+[class*="text-emerald"], [class*="text-green"], [class*="text-mint"] {
+  color: #f4d675 !important;
+}
+[class*="border-emerald"], [class*="border-green"], [class*="border-mint"] {
+  border-color: rgba(212, 175, 55, .38) !important;
+}
+[class*="bg-emerald"], [class*="bg-green"], [class*="bg-mint"] {
+  background-color: rgba(212, 175, 55, .12) !important;
+}
+[class*="from-emerald"], [class*="from-green"] {
+  --tw-gradient-from: #a67c00 !important;
+  --tw-gradient-to: rgba(166, 124, 0, 0) !important;
+}
+[class*="to-emerald"], [class*="to-green"] {
+  --tw-gradient-to: #f4d675 !important;
+}
+.app-header {
+  background: radial-gradient(ellipse at 86% 0%, rgba(212, 175, 55, .16), transparent 38%), linear-gradient(145deg, rgba(24, 19, 8, .92), rgba(8, 8, 6, .96)) !important;
+  border-color: rgba(212, 175, 55, .28) !important;
+}
+.app-header::before { background: linear-gradient(90deg, transparent, rgba(244, 214, 117, .72), transparent) !important; }
+.savings-value, .savings-label, .savings-meta, .hero-title-accent,
+.winner-badge, .metric, .savings-pill strong {
+  color: #f4d675 !important;
+  text-shadow: 0 0 22px rgba(212, 175, 55, .28) !important;
+}
+
+.brand-mark {
+  color: #171204 !important;
+  background: linear-gradient(145deg, #f8df86 0%, #d4af37 70%, #b58a1f 100%) !important;
+  border: 2px solid #f4d675 !important;
+  box-shadow: 0 0 30px rgba(212, 175, 55, .38), inset 0 1px rgba(255, 255, 255, .7) !important;
+}
+.brand-mark svg { filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .35)); }
+.brand-mark svg,
+.brand-mark svg path,
+.brand-mark svg circle {
+  color: #171204 !important;
+  stroke: #171204 !important;
+  opacity: 1 !important;
+}
+.brand-mark svg path { stroke-width: 2.8 !important; }
+.brand-mark svg circle { fill: #171204 !important; stroke: none !important; }
+.brand-mark svg { width: 34px !important; height: 34px !important; }
+.brand-mark::after {
+  z-index: 0 !important;
+  background: transparent !important;
+  border: 1px solid rgba(244, 214, 117, .35) !important;
+  box-shadow: none !important;
+}
+.brand-symbol {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #171204 !important;
+  font-family: Arial, "Noto Sans Devanagari", sans-serif;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px rgba(255, 255, 255, .45);
+}
+.winner-badge {
+  min-height: 28px;
+  color: #171204 !important;
+  background: linear-gradient(135deg, #f8df86, #c79b21) !important;
+  border: 2px solid #f4d675 !important;
+  box-shadow: 0 5px 18px rgba(212, 175, 55, .38), inset 0 1px rgba(255, 255, 255, .55) !important;
+  font-size: .68rem !important;
+  line-height: 1;
+  text-shadow: none !important;
+  z-index: 2;
 }
   </style>
   <script>
@@ -935,7 +1075,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 <body aria-busy="true">
   <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
     <div class="loading-card">
-      <div class="brand-mark loading-mark" aria-hidden="true"><svg viewBox="0 0 32 32" class="h-8 w-8" fill="none"><path d="M4 6h3l3.2 15.2a2 2 0 0 0 2 1.6h12.1a2 2 0 0 0 1.9-1.4L29 11H9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="27" r="1.7" fill="currentColor"/><circle cx="24" cy="27" r="1.7" fill="currentColor"/><path d="m14 15 3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="brand-mark loading-mark" aria-hidden="true"><span class="brand-symbol">₹</span></div>
       <div><p class="eyebrow mb-2">Smart Buyer</p><h1 class="loading-title text-emerald-50">Shop smarter, from the start.</h1><p class="loading-subtitle">Preparing your tools for clearer choices.</p></div>
       <div class="loading-indicator" aria-hidden="true"><span class="loading-spinner"></span><span class="loading-progress"><span></span></span></div>
       <p class="loading-caption">PREPARING YOUR WORKSPACE</p>
@@ -949,7 +1089,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     <header class="app-header mb-5">
       <div class="app-header-main">
         <div class="app-brand-group">
-          <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" class="h-7 w-7" fill="none"><path d="M4 6h3l3.2 15.2a2 2 0 0 0 2 1.6h12.1a2 2 0 0 0 1.9-1.4L29 11H9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="27" r="1.7" fill="currentColor"/><circle cx="24" cy="27" r="1.7" fill="currentColor"/><path d="m14 15 3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="brand-mark" aria-hidden="true"><span class="brand-symbol">₹</span></div>
           <div class="app-brand-copy"><p class="eyebrow mb-1">Grade 8 Financial Literacy · PBL</p><h1 class="display-font hero-title">Smart Buyer<span class="hero-title-accent text-emerald-300"><span class="hero-title-separator">: </span>Best Deal Finder</span></h1><p class="app-tagline">Compare true costs, spot misleading offers, and make every rupee count.</p></div>
         </div>
         <div class="app-header-side">
