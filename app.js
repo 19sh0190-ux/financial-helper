@@ -429,7 +429,7 @@
   }
 
   function makeManifestUrl() {
-    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#34d399' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#34d399'/><circle cx='142' cy='158' r='10' fill='#34d399'/></svg>";
+    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#10b981' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#10b981'/><circle cx='142' cy='158' r='10' fill='#10b981'/></svg>";
     const icon = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
     const appUrl = new URL(window.location.href);
     appUrl.search = "";
@@ -541,6 +541,10 @@
     if (!manifestLink.parentNode) document.head.append(manifestLink);
     renderCartItems();
     recalculateAll();
+    const loadingScreen = byId("loadingScreen");
+    document.body.setAttribute("aria-busy", "false");
+    loadingScreen.setAttribute("aria-hidden", "true");
+    requestAnimationFrame(() => loadingScreen.classList.add("is-loaded"));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
