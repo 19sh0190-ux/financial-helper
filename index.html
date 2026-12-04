@@ -134,29 +134,51 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .toast-inner { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border: 1px solid rgba(110, 231, 183, .4); border-radius: 14px; padding: 13px 15px; color: #ecfdf5; background: rgba(7, 26, 16, .97); box-shadow: 0 18px 50px rgba(0,0,0,.4); backdrop-filter: blur(16px); }
 .toast-close { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 8px; color: #a7f3d0; background: transparent; cursor: pointer; }
 .toast-close:hover { background: rgba(255,255,255,.08); }
-.tab-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; }
+.tab-rail {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 6px;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
 .tab-rail::-webkit-scrollbar { display: none; }
 .tool-tab {
   display: inline-flex;
-  min-height: 47px;
-  min-width: 0;
+  min-height: 68px;
+  min-width: 138px;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  padding: 0 16px;
+  justify-content: flex-start;
+  gap: 10px;
+  border: 1px solid rgba(110, 231, 183, .12);
+  border-radius: 16px;
+  padding: 10px 12px;
   color: #9aada2;
-  background: transparent;
-  font-size: .79rem;
+  background: linear-gradient(145deg, rgba(16, 185, 129, .055), rgba(255, 255, 255, .018));
+  box-shadow: inset 0 1px rgba(236, 253, 245, .04);
+  font-size: .75rem;
   font-weight: 720;
+  line-height: 1.15;
+  scroll-snap-align: start;
   transition: all .2s ease;
   cursor: pointer;
 }
-.tool-tab svg { width: 17px; height: 17px; opacity: .82; }
-.tool-tab:hover { color: #e8f5ed; background: rgba(255,255,255,.035); }
-.tool-tab[aria-selected="true"] { color: #040806; border-color: rgba(110, 231, 183, .72); background: #10b981; box-shadow: 0 5px 22px rgba(16, 185, 129, .24), inset 0 1px rgba(255,255,255,.42); }
-.tool-tab[aria-selected="true"] { border-color: rgba(244, 214, 117, .82); background: linear-gradient(135deg, var(--gold-light), var(--gold)); box-shadow: 0 6px 24px rgba(212, 175, 55, .22), inset 0 1px rgba(255, 248, 210, .48); }
+.tool-tab svg { width: 20px; height: 20px; flex: 0 0 auto; opacity: .82; }
+.tool-tab span:not(.tab-label) { white-space: normal; }
+.tool-tab:hover {
+  color: #ecfdf5;
+  border-color: rgba(52, 211, 153, .38);
+  background: linear-gradient(145deg, rgba(16, 185, 129, .13), rgba(255, 255, 255, .035));
+  transform: translateY(-2px);
+}
+.tool-tab[aria-selected="true"] {
+  color: #040806;
+  border-color: rgba(110, 231, 183, .72);
+  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  box-shadow: 0 10px 28px rgba(16, 185, 129, .22), inset 0 1px rgba(255,255,255,.55);
+  transform: translateY(-2px);
+}
 .tool-tab[aria-selected="true"] svg { opacity: 1; }
 .tab-panel { animation: panel-in .32s ease both; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -276,6 +298,44 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .app-meta-divider { width: 1px; height: 12px; margin-inline: 3px; background: rgba(110, 231, 183, .2); }
 .tool-nav-title { margin: 0 0 8px 3px; font-size: .6rem; letter-spacing: .16em; }
 .tool-tab { white-space: nowrap; }
+.tool-nav {
+  position: relative;
+  border: 1px solid rgba(110, 231, 183, .1);
+  border-radius: 22px;
+  padding: 12px;
+  background: linear-gradient(145deg, rgba(8, 21, 14, .82), rgba(5, 12, 8, .58));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .16), inset 0 1px rgba(236, 253, 245, .035);
+  backdrop-filter: blur(12px);
+}
+.tool-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 8px;
+}
+.tool-nav-head .tool-nav-title { margin: 0; }
+.tool-nav-count {
+  color: #789184;
+  font-size: .58rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.tool-nav-controls { display: flex; gap: 6px; }
+.tool-nav-arrow {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid rgba(110, 231, 183, .16);
+  border-radius: 10px;
+  color: #a7f3d0;
+  background: rgba(4, 10, 7, .7);
+  cursor: pointer;
+  transition: .18s ease;
+}
+.tool-nav-arrow:hover { border-color: rgba(52, 211, 153, .48); background: rgba(16, 185, 129, .12); }
 .loading-screen {
   position: fixed;
   z-index: 100;
@@ -341,11 +401,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .savings-pill #smartSavingsMeta { margin-top: 2px; }
 }
 @media (min-width: 640px) {
-  .tab-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tool-tab { min-width: 150px; }
 }
 @media (min-width: 1000px) {
-  .tab-rail { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .tool-tab { gap: 7px; padding-inline: 8px; font-size: .69rem; }
+  .tool-tab { min-width: 154px; gap: 9px; padding-inline: 12px; font-size: .72rem; }
 }
 @media (max-width: 520px) {
   .page-shell { width: calc(100% - 24px); }
@@ -363,8 +422,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .unit-card { padding: 14px; }
   .bar-row { grid-template-columns: 28px minmax(0,1fr) 79px; gap: 7px; }
   .segment-button { padding-inline: 9px; font-size: .67rem; }
-  .tool-tab { min-height: 54px; flex-direction: column; gap: 3px; padding: 5px 2px; font-size: .58rem; }
-  .tool-tab svg { width: 16px; height: 16px; }
+  .tool-tab { min-width: 128px; min-height: 62px; flex-direction: row; gap: 8px; padding: 8px 10px; font-size: .68rem; }
+  .tool-tab svg { width: 18px; height: 18px; }
   .tab-label { line-height: 1.1; text-align: center; }
 }
 .cart-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid rgba(110, 231, 183, .13); border-radius: 11px; padding: 10px 12px; background: rgba(3, 10, 6, .42); }
@@ -451,6 +510,22 @@ body {
 [class*="bg-emerald"], [class*="bg-green"], [class*="bg-mint"] {
   background-color: rgba(212, 175, 55, .12) !important;
 }
+.savings-value,
+.tool-nav-count,
+.eyebrow,
+.muted,
+.app-tagline,
+.app-header-meta,
+.footer-line {
+  color: #f4d675 !important;
+  text-shadow: 0 0 18px rgba(212, 175, 55, .16) !important;
+}
+body {
+  background: radial-gradient(circle at top, #2a2108 0%, #090806 65%) !important;
+}
+.ambient-grid {
+  background-image: linear-gradient(rgba(244, 214, 117, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(244, 214, 117, .055) 1px, transparent 1px) !important;
+}
 [class*="from-emerald"], [class*="from-green"] {
   --tw-gradient-from: #a67c00 !important;
   --tw-gradient-to: rgba(166, 124, 0, 0) !important;
@@ -514,6 +589,101 @@ body {
   line-height: 1;
   text-shadow: none !important;
   z-index: 2;
+}
+  .suite-grid{display:grid;gap:12px}
+  @media(min-width:760px){.suite-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.suite-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .suite-well{border:1px solid rgba(110,231,183,.12);border-radius:14px;padding:14px;background:rgba(4,10,7,.48)}
+  .suite-value{font-family:var(--body);font-size:1.15rem;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+  .suite-verdict{border-radius:12px;padding:12px;border:1px solid rgba(110,231,183,.18);background:rgba(16,185,129,.08)}
+  .suite-verdict.amber{border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.09);color:#fcd34d}
+  .suite-verdict.crimson{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.09);color:#fecaca}
+  .time-track{height:10px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.06)}
+  .time-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#a67c00,#f4d675);transition:width .25s ease}
+  .sparkline{width:100%;height:150px}
+/* Neutralize every remaining emerald highlight while preserving amber/red warnings. */
+.tool-nav,
+.tool-nav-head,
+.tool-nav-arrow,
+.tool-tab,
+.tab-rail,
+.toast-inner,
+.input-control,
+.suite-well,
+.suite-verdict,
+.time-track {
+  border-color: rgba(212, 175, 55, .24) !important;
+}
+.tool-tab {
+  color: #cfc4a1 !important;
+  background: linear-gradient(145deg, rgba(212, 175, 55, .055), rgba(255, 255, 255, .018)) !important;
+  box-shadow: inset 0 1px rgba(255, 248, 210, .04) !important;
+}
+.tool-tab:hover,
+.tool-nav-arrow:hover {
+  color: #f4d675 !important;
+  border-color: rgba(244, 214, 117, .58) !important;
+  background: rgba(212, 175, 55, .12) !important;
+  box-shadow: 0 8px 22px rgba(212, 175, 55, .12) !important;
+}
+.tool-tab[aria-selected="true"] {
+  color: #171204 !important;
+  border-color: #f4d675 !important;
+  background: linear-gradient(135deg, #f4d675, #d4af37) !important;
+  box-shadow: 0 10px 28px rgba(212, 175, 55, .24), inset 0 1px rgba(255, 248, 210, .55) !important;
+}
+.tool-tab[aria-selected="true"] svg,
+.tool-tab[aria-selected="true"] span {
+  color: #171204 !important;
+  opacity: 1;
+}
+.action-primary,
+.preset-chip[aria-pressed="true"],
+.segment-button[aria-pressed="true"],
+.winner-badge,
+.savings-orb,
+.brand-mark,
+.savings-badge,
+.risk-badge {
+  background: linear-gradient(135deg, #f4d675, #d4af37) !important;
+  color: #171204 !important;
+  border-color: #f4d675 !important;
+  box-shadow: 0 7px 22px rgba(212, 175, 55, .22), inset 0 1px rgba(255, 248, 210, .48) !important;
+}
+.input-control:focus,
+.unit-select:focus,
+select:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  border-color: #d4af37 !important;
+  outline-color: rgba(244, 214, 117, .7) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, .16) !important;
+}
+.bar-fill,
+.growth-fill,
+.growth-fill.future,
+.time-fill,
+.loading-progress span,
+.cashback-bar,
+.risk-segment.active.low {
+  background: linear-gradient(90deg, #a67c00, #f4d675) !important;
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 12px rgba(212, 175, 55, .24) !important;
+}
+.app-meta-dot,
+.savings-badge-dot,
+.loading-spinner {
+  background: #d4af37 !important;
+  border-top-color: #f4d675 !important;
+  box-shadow: 0 0 12px rgba(212, 175, 55, .42) !important;
+}
+[class*="text-emerald"], [class*="text-green"], [class*="text-mint"] {
+  color: #f4d675 !important;
+}
+[class*="border-emerald"], [class*="border-green"], [class*="border-mint"] {
+  border-color: rgba(212, 175, 55, .38) !important;
+}
+[class*="bg-emerald"], [class*="bg-green"], [class*="bg-mint"] {
+  background-color: rgba(212, 175, 55, .12) !important;
 }
   </style>
   <script>
@@ -841,9 +1011,136 @@ body {
     const oldPrice = readNumber("oldPrice");
     const newPrice = readNumber("newPrice");
     if (oldQty > 0 && newQty > 0) total += Math.max(0, (newPrice / newQty - oldPrice / oldQty) * newQty);
+    total += Math.max(0, readNumber("noemiDiscount") - readNumber("noemiFee") - readNumber("noemiTax"));
+    total += readNumber("splitDiscount");
+    if (byId("repairVerdict")?.textContent.startsWith("REPAIR IT")) total += readNumber("repairNew") - readNumber("repairCost");
     setText("smartSavingsValue", formatMoney(total));
     setText("smartSavingsMeta", "Potential savings across your comparisons");
     byId("savingsPill").classList.toggle("savings-active", total > 0);
+  }
+
+  function calculateSuiteTools() {
+    try {
+      const lifePrice = readNumber("lifePrice");
+      const lifeIncome = readNumber("lifeIncome");
+      const lifeHours = readNumber("lifeHours");
+      const hourly = lifeHours > 0 ? lifeIncome / lifeHours : 0;
+      const lifeNeeded = hourly > 0 ? lifePrice / hourly : 0;
+      const hours = Math.floor(lifeNeeded);
+      const minutes = Math.round((lifeNeeded - hours) * 60);
+      setText("lifeHourly", formatMoney(hourly));
+      setText("lifeNeeded", `${hours}h ${minutes}m`);
+      setText("lifeDays", `${(lifeNeeded / 8).toFixed(1)} workdays`);
+      setText("lifeProduct", byId("lifeName").value.trim() || "This item");
+      setText("lifePrompt", `Is this item worth ${hours}h ${minutes}m of your life?`);
+      byId("lifeBar").style.width = `${clamp(lifeNeeded / 40 * 100, 0, 100)}%`;
+
+      const cpuCost = readNumber("cpuCost");
+      const cpuUses = readNumber("cpuUses");
+      const perUse = cpuUses > 0 ? cpuCost / cpuUses : 0;
+      const cpuFuture = cpuCost * (1.08 ** 5);
+      const cpuWant = byId("cpuWant").getAttribute("aria-pressed") === "true";
+      let cpuVerdict = perUse < 25 ? "Ultra Value" : perUse <= 100 ? "Fair Value" : cpuWant ? "24-Hour Cool-Down" : "Fair / Review";
+      setText("cpuPerUse", formatMoney(perUse));
+      setText("cpuFuture", formatMoney(cpuFuture));
+      setText("cpuVerdict", cpuVerdict);
+
+      const singlePrice = readNumber("bundleSingle");
+      const singleDiscount = clamp(readNumber("bundleDiscount"), 0, 100);
+      const paid = readNumber("bundlePaid");
+      const free = readNumber("bundleFree");
+      const need = readNumber("bundleNeed");
+      const isCombo = byId("bundleComboType").getAttribute("aria-pressed") === "true";
+      const discountedSingle = singlePrice * (1 - singleDiscount / 100);
+      const bundleUnit = isCombo ? readNumber("bundleCombo") / Math.max(1, paid + free) : paid > 0 ? singlePrice * paid / (paid + free) : 0;
+      const bundleCash = isCombo ? readNumber("bundleCombo") : paid * singlePrice;
+      setText("bundleSingleUnit", formatMoney(discountedSingle));
+      setText("bundleUnit", formatMoney(bundleUnit));
+      setText("bundleNeedCash", formatMoney(discountedSingle * Math.max(0, need)));
+      setText("bundleCash", formatMoney(bundleCash));
+      const bundleVerdict = bundleCash <= discountedSingle * need ? "True Saver" : "Overbuying Myth — you spend more for items you may not need";
+      setText("bundleVerdict", bundleVerdict);
+      byId("bundleVerdict").className = "suite-verdict mt-5" + (bundleVerdict.startsWith("True") ? "" : " amber");
+
+      const emiPrice = readNumber("noemiPrice");
+      const emiFee = readNumber("noemiFee");
+      const emiTax = readNumber("noemiTax");
+      const emiDiscount = readNumber("noemiDiscount");
+      const emiTotal = emiPrice + emiFee + emiTax;
+      const upfront = emiPrice - emiDiscount;
+      const emiExtra = emiTotal - upfront;
+      const months = Number(byId("noemiMonths").value);
+      const apr = emiExtra > 0 && upfront > 0 && months > 0 ? (((emiTotal / upfront) ** (12 / months) - 1) * 100) : 0;
+      setText("noemiTotal", formatMoney(emiTotal));
+      setText("noemiUpfront", formatMoney(upfront));
+      setText("noemiExtra", formatMoney(emiExtra));
+      setText("noemiApr", `${apr.toFixed(1)}%`);
+      setText("noemiWinner", emiExtra <= 0 ? `EMI wins; save ${formatMoney(-emiExtra)}` : `Upfront Payment wins; save ${formatMoney(emiExtra)}`);
+
+      const you = readNumber("splitYou");
+      const friend = readNumber("splitFriend");
+      const threshold = readNumber("splitThreshold");
+      const discount = readNumber("splitDiscount");
+      const combined = you + friend;
+      const unlocked = combined >= threshold;
+      let gap = Math.max(0, threshold - combined);
+      const equal = byId("splitEqual").getAttribute("aria-pressed") === "true";
+      const yourShare = unlocked ? (equal ? discount / 2 : combined > 0 ? discount * you / combined : 0) : 0;
+      const friendShare = unlocked ? discount - yourShare : 0;
+      setText("splitStatus", unlocked ? `Offer Unlocked! · Combined cart ${formatMoney(combined)}` : `Add ${formatMoney(gap)} more to unlock`);
+      byId("splitStatus").className = "suite-verdict" + (unlocked ? "" : " amber");
+      byId("splitBar").style.width = `${clamp(combined / Math.max(threshold, 1) * 100, 0, 100)}%`;
+      setText("splitYourShare", formatMoney(yourShare));
+      setText("splitFriendShare", formatMoney(friendShare));
+      setText("splitYouPay", formatMoney(Math.max(0, you - yourShare)));
+      setText("splitFriendPay", formatMoney(Math.max(0, friend - friendShare)));
+
+      const repairCost = readNumber("repairCost");
+      const repairNew = readNumber("repairNew");
+      const repairAge = readNumber("repairAge");
+      const repairLife = readNumber("repairLife");
+      const ratio = repairNew > 0 ? repairCost / repairNew * 100 : 0;
+      const remaining = repairLife > 0 ? clamp((repairLife - repairAge) / repairLife * 100, 0, 100) : 0;
+      const repair = repairCost < repairNew * 0.5 && remaining > 25;
+      setText("repairRatio", `${ratio.toFixed(1)}%`);
+      setText("repairRemaining", `${remaining.toFixed(1)}%`);
+      setText("repairVerdict", repair ? "REPAIR IT — saves money and reduces e-waste." : "REPLACE IT — the repair cost or remaining life makes it a poor bet.");
+      byId("repairVerdict").className = "suite-verdict mt-5" + (repair ? "" : " amber");
+
+      const products = [
+        {name:"Wireless Noise-Cancelling Headphones",mrp:4999,regular:1799,sale:1899,history:[1890,1799,1899,1799,1899,1899],avg:1999,lowest:1799,verdict:"FAKE DISCOUNT ALERT: ₹100 higher than normal!"},
+        {name:"Stainless Steel Insulated Water Bottle (1L)",mrp:1299,regular:699,sale:549,history:[799,749,699,649,699,549],avg:699,lowest:549,verdict:"GENUINE DEAL: Lowest price in 6 months!"},
+        {name:"Ergonomic School Backpack (32L)",mrp:2999,regular:1299,sale:1249,history:[1299,1349,1299,1399,1299,1249],avg:1299,lowest:1249,verdict:"AVERAGE PRICE: Only 3.8% off real price, not 58%!"},
+        {name:"Smart Fitness Band",mrp:3999,regular:1999,sale:1499,history:[1999,1899,1799,1699,1599,1499],avg:1999,lowest:1499,verdict:"GENUINE DEAL: 25% below 6-month average!"},
+        {name:"Scientific Calculator (FX-991)",mrp:1595,regular:1195,sale:1250,history:[1195,1195,1250,1195,1250,1250],avg:1195,lowest:1195,verdict:"FAKE DISCOUNT ALERT: Priced above regular store rate!"}
+      ];
+      const choice = byId("fakeSelect").value;
+      byId("fakeCustom").hidden = choice !== "custom";
+      const product = choice === "custom" ? {mrp:readNumber("fakeMrp"),regular:readNumber("fakeRegular"),sale:readNumber("fakeSale"),history:[readNumber("fakeRegular"),readNumber("fakeMrp"),readNumber("fakeSale")],avg:readNumber("fakeRegular"),lowest:readNumber("fakeSale"),verdict:""} : products[Number(choice)];
+      const adDisc = product.mrp > 0 ? (1 - product.sale / product.mrp) * 100 : 0;
+      const realDisc = product.regular > 0 ? (1 - product.sale / product.regular) * 100 : 0;
+      let verdict = product.verdict;
+      if (choice === "custom") {
+        verdict = product.sale < product.regular ? (product.sale <= product.lowest ? "GENUINE DEAL: Lowest entered price!" : "POSSIBLE DEAL: Below regular price") : product.sale === product.regular ? "AVERAGE PRICE: No real discount!" : "FAKE DISCOUNT ALERT: Priced above regular store rate!";
+      }
+      setText("fakeAdDisc", `${adDisc.toFixed(1)}%`);
+      setText("fakeRealDisc", `${realDisc.toFixed(1)}%`);
+      setText("fakeAvg", formatMoney(product.avg));
+      setText("fakeVerdict", verdict);
+      byId("fakeVerdict").className = "suite-verdict " + (verdict.includes("FAKE") ? "crimson" : verdict.includes("GENUINE") ? "" : "amber");
+      const history = product.history && product.history.length ? product.history : [product.regular, product.sale];
+      const max = Math.max(...history, product.sale);
+      const min = Math.min(...history, product.sale);
+      const points = history.map((value, index) => {
+        const x = history.length === 1 ? 300 : index * 600 / (history.length - 1);
+        const y = max === min ? 75 : 135 - ((value - min) / (max - min)) * 120;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      byId("fakeSpark").innerHTML = '<polyline fill="none" stroke="#d4af37" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="' + points + '"/><line x1="0" y1="145" x2="600" y2="145" stroke="rgba(212,175,55,.18)"/>';
+    } catch (error) {
+      console.error("New Smart Buyer tool error:", error);
+      showToast("A new tool could not be calculated. Check the entered values.");
+    }
   }
 
   // Every tool is recalculated from one guarded event boundary so input mistakes stay recoverable.
@@ -857,6 +1154,7 @@ body {
       calculateEmi();
       calculateSubscription();
       calculateCart();
+      calculateSuiteTools();
       updateSavingsPill();
     } catch (error) {
       console.error("Smart Buyer calculation error:", error);
@@ -869,7 +1167,10 @@ body {
       const active = tab.dataset.tab === name;
       tab.setAttribute("aria-selected", String(active));
       tab.tabIndex = active ? 0 : -1;
-      if (active && focus) tab.focus();
+      if (active) {
+        tab.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+        if (focus) tab.focus();
+      }
     });
     document.querySelectorAll("[data-panel]").forEach((panel) => {
       panel.hidden = panel.dataset.panel !== name;
@@ -910,6 +1211,12 @@ body {
     });
     document.querySelectorAll("[data-preset]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.preset === "rice")));
     document.querySelectorAll("[data-category]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.category === "want")));
+    byId("cpuWant").setAttribute("aria-pressed", "true");
+    byId("cpuNeed").setAttribute("aria-pressed", "false");
+    byId("bundleOfferType").setAttribute("aria-pressed", "true");
+    byId("bundleComboType").setAttribute("aria-pressed", "false");
+    byId("splitProp").setAttribute("aria-pressed", "true");
+    byId("splitEqual").setAttribute("aria-pressed", "false");
     byId("estimatedUses").value = "20";
     cartItems = defaultCartItems.map((item) => ({ ...item }));
     nextCartItemId = 4;
@@ -930,6 +1237,13 @@ body {
       `EMI: ${byId("emiTrueTotal").textContent} total; ${byId("emiAnnualRate").textContent} estimated annual cost rate`,
       `Subscription: ${byId("drainOneYear").textContent} one-year drain; ${byId("subscriptionWealth").textContent} illustrative 10-year invested value`,
       `Smart Cart: ${byId("cartTotal").textContent} of ${formatMoney(readNumber("targetBudget"))} budget; wants are ${byId("wantsShare").textContent}`,
+      `Hours of Life: ${byId("lifeNeeded").textContent} for ${byId("lifeProduct").textContent}`,
+      `Cost Per Use: ${byId("cpuPerUse").textContent}; ${byId("cpuVerdict").textContent}`,
+      `Combo Check: ${byId("bundleVerdict").textContent}`,
+      `No-Cost EMI: ${byId("noemiWinner").textContent}`,
+      `Split Cart: ${byId("splitStatus").textContent}`,
+      `Repair Advisor: ${byId("repairVerdict").textContent}`,
+      `Fake Discount Check: ${byId("fakeVerdict").textContent}`,
     ].join("\n");
     copyText(report, "Summary copied. Paste it into your project notes or message.", "This browser blocked clipboard access. Try Share summary in a browser that allows copying.");
   }
@@ -948,7 +1262,7 @@ body {
   }
 
   function makeManifestUrl() {
-    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#07140d'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#10b981' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#10b981'/><circle cx='142' cy='158' r='10' fill='#10b981'/></svg>";
+    const iconSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 192 192'><rect width='192' height='192' rx='38' fill='#090806'/><path d='M28 34h17l19 91a12 12 0 0 0 12 10h65a12 12 0 0 0 12-9l16-62H58' fill='none' stroke='#d4af37' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/><circle cx='83' cy='158' r='10' fill='#d4af37'/><circle cx='142' cy='158' r='10' fill='#d4af37'/></svg>";
     const icon = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
     const appUrl = new URL(window.location.href);
     appUrl.search = "";
@@ -993,6 +1307,15 @@ body {
   function bindEvents() {
     document.addEventListener("input", recalculateAll);
     document.addEventListener("change", recalculateAll);
+    document.querySelectorAll("[data-tool-scroll]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const rail = byId("toolRail");
+        rail.scrollBy({
+          left: button.dataset.toolScroll === "right" ? 420 : -420,
+          behavior: "smooth"
+        });
+      });
+    });
     document.querySelectorAll("[data-tab]").forEach((tab) => {
       tab.addEventListener("click", () => activateTab(tab.dataset.tab));
       tab.addEventListener("keydown", (event) => {
@@ -1011,6 +1334,48 @@ body {
         document.querySelectorAll("[data-category]").forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
         recalculateAll();
       });
+    });
+    document.querySelectorAll("[data-life-hours]").forEach((button) => button.addEventListener("click", () => {
+      byId("lifeHours").value = button.dataset.lifeHours;
+      recalculateAll();
+    }));
+    document.querySelectorAll("[data-cpu-uses]").forEach((button) => button.addEventListener("click", () => {
+      byId("cpuUses").value = button.dataset.cpuUses;
+      recalculateAll();
+    }));
+    byId("cpuWant").addEventListener("click", () => {
+      byId("cpuWant").setAttribute("aria-pressed", "true");
+      byId("cpuNeed").setAttribute("aria-pressed", "false");
+      recalculateAll();
+    });
+    byId("cpuNeed").addEventListener("click", () => {
+      byId("cpuWant").setAttribute("aria-pressed", "false");
+      byId("cpuNeed").setAttribute("aria-pressed", "true");
+      recalculateAll();
+    });
+    byId("bundleOfferType").addEventListener("click", () => {
+      byId("bundleOfferType").setAttribute("aria-pressed", "true");
+      byId("bundleComboType").setAttribute("aria-pressed", "false");
+      recalculateAll();
+    });
+    byId("bundleComboType").addEventListener("click", () => {
+      byId("bundleOfferType").setAttribute("aria-pressed", "false");
+      byId("bundleComboType").setAttribute("aria-pressed", "true");
+      recalculateAll();
+    });
+    byId("splitProp").addEventListener("click", () => {
+      byId("splitProp").setAttribute("aria-pressed", "true");
+      byId("splitEqual").setAttribute("aria-pressed", "false");
+      recalculateAll();
+    });
+    byId("splitEqual").addEventListener("click", () => {
+      byId("splitProp").setAttribute("aria-pressed", "false");
+      byId("splitEqual").setAttribute("aria-pressed", "true");
+      recalculateAll();
+    });
+    byId("splitCopy").addEventListener("click", () => {
+      const text = `Split Cart Bill\nYour cart: ${formatMoney(readNumber("splitYou"))} - discount share ${byId("splitYourShare").textContent} = ${byId("splitYouPay").textContent}\nFriend cart: ${formatMoney(readNumber("splitFriend"))} - discount share ${byId("splitFriendShare").textContent} = ${byId("splitFriendPay").textContent}`;
+      copyText(text, "Split bill copied. Paste it into WhatsApp.", "Clipboard access was blocked. Select the totals to copy them manually.");
     });
     document.querySelectorAll("[data-uses]").forEach((button) => button.addEventListener("click", () => {
       byId("estimatedUses").value = button.dataset.uses;
@@ -1090,7 +1455,7 @@ body {
       <div class="app-header-main">
         <div class="app-brand-group">
           <div class="brand-mark" aria-hidden="true"><span class="brand-symbol">₹</span></div>
-          <div class="app-brand-copy"><p class="eyebrow mb-1">Grade 8 Financial Literacy · PBL</p><h1 class="display-font hero-title">Smart Buyer<span class="hero-title-accent text-emerald-300"><span class="hero-title-separator">: </span>Best Deal Finder</span></h1><p class="app-tagline">Compare true costs, spot misleading offers, and make every rupee count.</p></div>
+          <div class="app-brand-copy"><p class="eyebrow mb-1">Grade 8 Financial Literacy · PBL</p><h1 class="display-font hero-title">Smart Buyer<span class="hero-title-accent text-emerald-300"><span class="hero-title-separator">: </span>Best Deal Finder</span></h1><p class="app-tagline">Outsmart marketing tricks, decode real prices, and make every rupee count.</p></div>
         </div>
         <div class="app-header-side">
           <div class="savings-pill" id="savingsPill" aria-live="polite"><span class="savings-orb"><svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" aria-hidden="true"><path d="M4 11.5 8 15l8-10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="savings-copy"><span class="savings-heading"><span class="savings-label">Total smart savings discovered</span><span class="savings-badge"><span class="savings-badge-dot" aria-hidden="true"></span>LIVE</span></span><strong id="smartSavingsValue" class="savings-value metric">₹571.13</strong><span id="smartSavingsMeta" class="savings-meta">Potential savings across your comparisons</span></span></div>
@@ -1101,9 +1466,18 @@ body {
           </div>
         </div>
       </div>
-      <div class="app-header-meta"><span class="app-meta-dot" aria-hidden="true"></span><span>Eight practical deal tools</span><span class="app-meta-divider" aria-hidden="true"></span><span>Built for real-life shopping decisions</span></div>
+      <div class="app-header-meta"><span class="app-meta-dot" aria-hidden="true"></span><span>15 practical deal tools</span><span class="app-meta-divider" aria-hidden="true"></span><span>Built for real-life shopping decisions</span></div>
     </header>
-    <nav aria-label="Financial tools" class="tool-nav mb-7"><p class="eyebrow tool-nav-title">Your toolkit</p><div role="tablist" class="tab-rail">
+    <nav aria-label="Financial tools" class="tool-nav mb-7">
+      <div class="tool-nav-head">
+        <p class="eyebrow tool-nav-title">Your toolkit</p>
+        <div class="tool-nav-controls">
+          <span class="tool-nav-count">15 tools</span>
+          <button type="button" class="tool-nav-arrow" data-tool-scroll="left" aria-label="Scroll tools left"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m12.5 5-5 5 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="tool-nav-arrow" data-tool-scroll="right" aria-label="Scroll tools right"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m7.5 5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div role="tablist" class="tab-rail" id="toolRail">
       <button id="tab-unit" class="tool-tab" role="tab" aria-label="Unit price" title="Unit price" aria-selected="true" aria-controls="panel-unit" tabindex="0" data-tab="unit"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 4h14M3 8h14M3 12h8M3 16h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m14 13 3 3 2-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Unit price</span></button>
       <button id="tab-offers" class="tool-tab" role="tab" aria-label="Offer decoder" title="Offer decoder" aria-selected="false" aria-controls="panel-offers" tabindex="-1" data-tab="offers"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 10V4.5h5.5L17 13l-4 4-8.5-8.5ZM6.5 7h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 10.5 13 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="tab-label">Offer decoder</span></button>
       <button id="tab-traps" class="tool-tab" role="tab" aria-label="Trick scanner" title="Trick scanner" aria-selected="false" aria-controls="panel-traps" tabindex="-1" data-tab="traps"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 18 17H2L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 7v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="tab-label">Trick scanner</span></button>
@@ -1112,6 +1486,13 @@ body {
       <button id="tab-emi" class="tool-tab" role="tab" aria-label="EMI decoder" title="EMI decoder" aria-selected="false" aria-controls="panel-emi" tabindex="-1" data-tab="emi"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 8h8M6 11h2m2 0h1m2 0h1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-label">EMI decoder</span></button>
       <button id="tab-subscriptions" class="tool-tab" role="tab" aria-label="Subscriptions" title="Subscriptions" aria-selected="false" aria-controls="panel-subscriptions" tabindex="-1" data-tab="subscriptions"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 7.5h12l1 9H3l1-9ZM6 7.5a4 4 0 0 1 8 0M7 11h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tab-label">Subscriptions</span></button>
       <button id="tab-cart" class="tool-tab" role="tab" aria-label="Smart cart" title="Smart cart" aria-selected="false" aria-controls="panel-cart" tabindex="-1" data-tab="cart"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.5 3h2l2 10h9l2-7H5.3M8 16.5h.01M14 16.5h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="tab-label">Smart cart</span></button>
+      <button id="tab-life" class="tool-tab" role="tab" data-tab="life" aria-controls="panel-life" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Life cost</span></button>
+      <button id="tab-cpu" class="tool-tab" role="tab" data-tab="cpu" aria-controls="panel-cpu" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 16V8m5 8V4m5 12v-5m4 5H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Cost / use</span></button>
+      <button id="tab-bundle" class="tool-tab" role="tab" data-tab="bundle" aria-controls="panel-bundle" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14l-1 10H4L3 6ZM6 6V4h8v2M7 10h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Combo check</span></button>
+      <button id="tab-noemi" class="tool-tab" role="tab" data-tab="noemi" aria-controls="panel-noemi" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 8h8M6 12h3m3 0h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>EMI trap</span></button>
+      <button id="tab-split" class="tool-tab" role="tab" data-tab="split" aria-controls="panel-split" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9.5 11.5 10.5M10 5h6m-2-2 2 2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Split cart</span></button>
+      <button id="tab-repair" class="tool-tab" role="tab" data-tab="repair" aria-controls="panel-repair" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m12.5 3 4.5 4.5-8.5 8.5H4v-4.5l8.5-8.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m10.5 5 4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg><span>Repair / replace</span></button>
+      <button id="tab-fake" class="tool-tab" role="tab" data-tab="fake" aria-controls="panel-fake" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 15 8 10l3 3 6-7M13 6h4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fake discount</span></button>
     </div></nav>
     <main class="pb-7">
       <section id="panel-unit" class="tab-panel" role="tabpanel" aria-labelledby="tab-unit" tabindex="0" data-panel="unit">
@@ -1202,8 +1583,43 @@ body {
           <aside class="glass-panel rounded-[18px] p-4 sm:p-5"><div class="flex items-center justify-between gap-3"><p class="eyebrow">Budget check</p><span id="cartStatus" class="risk-badge">ON TRACK</span></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Total cart spend</p><p id="cartTotal" class="metric tabular-nums">₹1,050.00</p></div><div class="result-well"><p class="result-label">Budget remaining</p><p id="budgetRemaining" class="metric tabular-nums text-emerald-200">₹1,450.00</p></div></div><div class="mt-4"><div class="mb-1.5 flex justify-between text-[.66rem]"><span class="text-zinc-400">Budget used</span><strong id="budgetPercent" class="tabular-nums text-zinc-200">42.0%</strong></div><div class="bar-track h-3"><div id="budgetBar" class="bar-fill" style="width:42%"></div></div></div><div class="mt-4 grid grid-cols-2 gap-2"><div class="result-well"><p class="result-label">Needs · % of cart</p><p id="needsShare" class="metric tabular-nums text-emerald-200">81.0%</p></div><div class="result-well"><p class="result-label">Wants · % of cart</p><p id="wantsShare" class="metric tabular-nums">19.0%</p></div></div><div id="cartWarning" class="cooldown-card mt-4" role="status" hidden><p id="cartWarningText" class="text-xs font-extrabold text-rose-200">Check your cart</p></div></aside>
         </div>
       </section>
+      <section id="panel-life" class="tab-panel" role="tabpanel" aria-labelledby="tab-life" data-panel="life" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">1 · Hours of life</p><h2 class="section-heading">Work-time cost converter</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div><label class="field-label" for="lifeName">Product name</label><input id="lifeName" class="input-control" value="Trendy Sneakers"></div><div class="suite-grid two"><div><label class="field-label" for="lifePrice">Product price · ₹</label><input id="lifePrice" class="input-control" type="number" min="0" value="3600"></div><div><label class="field-label" for="lifeIncome">Monthly income · ₹</label><input id="lifeIncome" class="input-control" type="number" min="0" value="30000"></div></div><div><label class="field-label" for="lifeHours">Hours worked per month</label><input id="lifeHours" class="input-control" type="number" min="1" value="160"></div><div class="flex flex-wrap gap-2"><button class="preset-chip" type="button" data-life-hours="40">Student 40h</button><button class="preset-chip" type="button" data-life-hours="80">Part-time 80h</button><button class="preset-chip" type="button" data-life-hours="160">Full-time 160h</button></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><p class="eyebrow">The real effort</p><div class="suite-grid two mt-4"><div class="suite-well"><p class="result-label">Hourly value</p><p id="lifeHourly" class="suite-value text-emerald-200">₹187.50</p></div><div class="suite-well"><p class="result-label">Life hours</p><p id="lifeNeeded" class="suite-value">19h 12m</p></div></div><div class="mt-5"><div class="flex justify-between text-xs mb-2"><span id="lifeProduct">Trendy Sneakers</span><strong id="lifeDays" class="tabular-nums">2.4 workdays</strong></div><div class="time-track"><div id="lifeBar" class="time-fill" style="width:76%"></div></div></div><p id="lifePrompt" class="suite-verdict mt-5">Is this item worth 19h 12m of your life?</p></aside></div>
+      </section>
+      <section id="panel-cpu" class="tab-panel" role="tabpanel" data-panel="cpu" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">2 · Cost per use</p><h2 class="section-heading">Value estimator</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><button id="cpuWant" class="preset-chip justify-center" type="button" aria-pressed="true">Want</button><button id="cpuNeed" class="preset-chip justify-center" type="button" aria-pressed="false">Need</button></div><div class="suite-grid two mt-4"><div><label class="field-label" for="cpuCost">Item cost · ₹</label><input id="cpuCost" class="input-control" type="number" min="0" value="2400"></div><div><label class="field-label" for="cpuUses">Estimated uses</label><input id="cpuUses" class="input-control" type="number" min="1" value="12"></div></div><div class="flex flex-wrap gap-2 mt-4"><button class="preset-chip" type="button" data-cpu-uses="1">1x Event</button><button class="preset-chip" type="button" data-cpu-uses="10">10x Seasonal</button><button class="preset-chip" type="button" data-cpu-uses="50">50x Monthly</button><button class="preset-chip" type="button" data-cpu-uses="365">365x Daily</button></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid three"><div class="suite-well"><p class="result-label">Cost / use</p><p id="cpuPerUse" class="suite-value text-emerald-200">₹200.00</p></div><div class="suite-well"><p class="result-label">5-year value</p><p id="cpuFuture" class="suite-value">₹3,526.39</p></div><div class="suite-well"><p class="result-label">Verdict</p><p id="cpuVerdict" class="suite-value text-amber-300">Cool-down</p></div></div></aside></div>
+      </section>
+      <section id="panel-bundle" class="tab-panel" role="tabpanel" data-panel="bundle" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">3 · Combo myth buster</p><h2 class="section-heading">Bundle vs. single</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div><label class="field-label" for="bundleSingle">Single price · ₹</label><input id="bundleSingle" class="input-control" type="number" value="250"></div><div><label class="field-label" for="bundleDiscount">Single discount %</label><input id="bundleDiscount" class="input-control" type="number" value="10"></div></div><div class="suite-grid two mt-4"><button id="bundleOfferType" class="preset-chip justify-center" type="button" aria-pressed="true">Buy X, Get Y Free</button><button id="bundleComboType" class="preset-chip justify-center" type="button" aria-pressed="false">Festive Combo</button></div><div class="suite-grid three mt-4"><div><label class="field-label" for="bundlePaid">Paid X</label><input id="bundlePaid" class="input-control" type="number" value="2"></div><div><label class="field-label" for="bundleFree">Free Y</label><input id="bundleFree" class="input-control" type="number" value="1"></div><div><label class="field-label" for="bundleNeed">Need N</label><input id="bundleNeed" class="input-control" type="number" value="1"></div></div><div class="mt-4"><label class="field-label" for="bundleCombo">Combo total for N items · ₹</label><input id="bundleCombo" class="input-control" type="number" value="650"></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">Single unit</p><p id="bundleSingleUnit" class="suite-value">₹225.00</p></div><div class="suite-well"><p class="result-label">Bundle unit</p><p id="bundleUnit" class="suite-value text-emerald-200">₹166.67</p></div><div class="suite-well"><p class="result-label">Buy only needed</p><p id="bundleNeedCash" class="suite-value">₹225.00</p></div><div class="suite-well"><p class="result-label">Bundle outflow</p><p id="bundleCash" class="suite-value">₹500.00</p></div></div><p id="bundleVerdict" class="suite-verdict mt-5">True Saver</p></aside></div>
+      </section>
+      <section id="panel-noemi" class="tab-panel" role="tabpanel" data-panel="noemi" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">4 · No-cost EMI trap</p><h2 class="section-heading">EMI vs. upfront payment</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div class="suite-grid two"><div><label class="field-label" for="noemiPrice">Sticker price · ₹</label><input id="noemiPrice" class="input-control" type="number" value="24000"></div><div><label class="field-label" for="noemiMonths">Tenure</label><select id="noemiMonths" class="input-control"><option>3</option><option selected>6</option><option>9</option><option>12</option></select></div></div><div class="suite-grid two"><div><label class="field-label" for="noemiFee">Processing fee · ₹</label><input id="noemiFee" class="input-control" type="number" value="299"></div><div><label class="field-label" for="noemiTax">Interest/GST · ₹</label><input id="noemiTax" class="input-control" type="number" value="1140"></div></div><div><label class="field-label" for="noemiDiscount">Upfront card discount · ₹</label><input id="noemiDiscount" class="input-control" type="number" value="1500"></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">True EMI total</p><p id="noemiTotal" class="suite-value text-amber-300">₹25,439.00</p></div><div class="suite-well"><p class="result-label">Upfront total</p><p id="noemiUpfront" class="suite-value text-emerald-200">₹22,500.00</p></div></div><div class="suite-grid two mt-3"><div class="suite-well"><p class="result-label">Extra for EMI</p><p id="noemiExtra" class="suite-value">₹2,939.00</p></div><div class="suite-well"><p class="result-label">Effective APR</p><p id="noemiApr" class="suite-value">—</p></div></div><p id="noemiWinner" class="suite-verdict mt-5">Upfront Payment wins; save ₹2,939.00</p></aside></div>
+      </section>
+      <section id="panel-split" class="tab-panel" role="tabpanel" data-panel="split" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">5 · Split-cart optimizer</p><h2 class="section-heading">Fair bank-offer split</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div><label class="field-label" for="splitYou">Your cart · ₹</label><input id="splitYou" class="input-control" type="number" value="3200"></div><div><label class="field-label" for="splitFriend">Friend cart · ₹</label><input id="splitFriend" class="input-control" type="number" value="2100"></div></div><div class="suite-grid two mt-4"><div><label class="field-label" for="splitThreshold">Minimum spend · ₹</label><input id="splitThreshold" class="input-control" type="number" value="5000"></div><div><label class="field-label" for="splitDiscount">Card discount · ₹</label><input id="splitDiscount" class="input-control" type="number" value="750"></div></div><div class="suite-grid two mt-4"><button id="splitProp" class="preset-chip justify-center" type="button" aria-pressed="true">Proportional</button><button id="splitEqual" class="preset-chip justify-center" type="button" aria-pressed="false">50 / 50</button></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><p id="splitStatus" class="suite-verdict">Offer Unlocked!</p><div class="time-track mt-3"><div id="splitBar" class="time-fill" style="width:100%"></div></div><div class="suite-grid two mt-4"><div class="suite-well"><p class="result-label">Your share</p><p id="splitYourShare" class="suite-value">₹452.83</p></div><div class="suite-well"><p class="result-label">Friend share</p><p id="splitFriendShare" class="suite-value">₹297.17</p></div><div class="suite-well"><p class="result-label">You pay</p><p id="splitYouPay" class="suite-value">₹2,747.17</p></div><div class="suite-well"><p class="result-label">Friend pays</p><p id="splitFriendPay" class="suite-value">₹1,802.83</p></div></div><button id="splitCopy" class="action-button action-primary mt-4" type="button">Copy Split Bill for WhatsApp</button></aside></div>
+      </section>
+      <section id="panel-repair" class="tab-panel" role="tabpanel" data-panel="repair" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">6 · 50% rule</p><h2 class="section-heading">Repair vs. replace advisor</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div><label class="field-label" for="repairName">Gadget / appliance</label><input id="repairName" class="input-control" value="Smartphone / Study Laptop"></div><div class="suite-grid two"><div><label class="field-label" for="repairCost">Repair cost · ₹</label><input id="repairCost" class="input-control" type="number" value="4500"></div><div><label class="field-label" for="repairNew">Replacement · ₹</label><input id="repairNew" class="input-control" type="number" value="18000"></div></div><div class="suite-grid two"><div><label class="field-label" for="repairAge">Current age (years)</label><input id="repairAge" class="input-control" type="number" value="2"></div><div><label class="field-label" for="repairLife">Expected lifespan (years)</label><input id="repairLife" class="input-control" type="number" value="4"></div></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">Repair / replace</p><p id="repairRatio" class="suite-value">25.0%</p></div><div class="suite-well"><p class="result-label">Remaining life</p><p id="repairRemaining" class="suite-value text-emerald-200">50.0%</p></div></div><p id="repairVerdict" class="suite-verdict mt-5">REPAIR IT — saves money and reduces e-waste.</p></aside></div>
+      </section>
+      <section id="panel-fake" class="tab-panel" role="tabpanel" data-panel="fake" hidden>
+        <div class="mb-5"><p class="eyebrow mb-2">7 · Price-history checker</p><h2 class="section-heading">Fake discount detector</h2></div>
+        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><label class="field-label" for="fakeSelect">Product</label><select id="fakeSelect" class="input-control"><option value="0">Wireless Noise-Cancelling Headphones</option><option value="1">Stainless Steel Insulated Water Bottle (1L)</option><option value="2">Ergonomic School Backpack (32L)</option><option value="3">Smart Fitness Band</option><option value="4">Scientific Calculator (FX-991)</option><option value="custom">Custom Price Check</option></select><div id="fakeCustom" class="suite-grid two mt-4" hidden><div><label class="field-label" for="fakeMrp">Advertised MRP · ₹</label><input id="fakeMrp" class="input-control" type="number" value="2000"></div><div><label class="field-label" for="fakeRegular">Regular price · ₹</label><input id="fakeRegular" class="input-control" type="number" value="1500"></div><div class="sm:col-span-2"><label class="field-label" for="fakeSale">Current sale · ₹</label><input id="fakeSale" class="input-control" type="number" value="1400"></div></div></article>
+        <aside class="glass-panel rounded-[18px] p-5"><div id="fakeVerdict" class="suite-verdict crimson">FAKE DISCOUNT ALERT</div><div class="suite-grid three mt-4"><div class="suite-well"><p class="result-label">Advertised disc.</p><p id="fakeAdDisc" class="suite-value">62.0%</p></div><div class="suite-well"><p class="result-label">Real disc.</p><p id="fakeRealDisc" class="suite-value">-5.6%</p></div><div class="suite-well"><p class="result-label">6-month avg.</p><p id="fakeAvg" class="suite-value">₹1,999</p></div></div><svg id="fakeSpark" class="sparkline mt-4" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></aside></div>
+      </section>
     </main>
-    <footer class="footer-line mt-5 flex flex-col items-center justify-between gap-2 py-5 text-center text-[.64rem] sm:flex-row sm:text-left"><span>Grade 8 Financial Literacy PBL • 2026 Smart Consumer Initiative • Backed by Behavioral Economics Research</span><span class="text-zinc-600">Think clearly. Spend intentionally.</span></footer>
+    <footer class="footer-line mt-5 flex flex-col items-center justify-between gap-2 py-5 text-center text-[.64rem] sm:flex-row sm:text-left"><span>Grade 8 Financial Literacy PBL • Smart Consumer &amp; Value-Based Purchasing Toolkit</span><span class="text-zinc-600">Think clearly. Spend intentionally.</span></footer>
   </div>
 </body>
 </html>
