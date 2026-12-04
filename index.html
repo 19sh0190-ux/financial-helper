@@ -1011,7 +1011,6 @@ button:focus-visible {
     const oldPrice = readNumber("oldPrice");
     const newPrice = readNumber("newPrice");
     if (oldQty > 0 && newQty > 0) total += Math.max(0, (newPrice / newQty - oldPrice / oldQty) * newQty);
-    total += Math.max(0, readNumber("noemiDiscount") - readNumber("noemiFee") - readNumber("noemiTax"));
     total += readNumber("splitDiscount");
     if (byId("repairVerdict")?.textContent.startsWith("REPAIR IT")) total += readNumber("repairNew") - readNumber("repairCost");
     setText("smartSavingsValue", formatMoney(total));
@@ -1062,21 +1061,6 @@ button:focus-visible {
       setText("bundleVerdict", bundleVerdict);
       byId("bundleVerdict").className = "suite-verdict mt-5" + (bundleVerdict.startsWith("True") ? "" : " amber");
 
-      const emiPrice = readNumber("noemiPrice");
-      const emiFee = readNumber("noemiFee");
-      const emiTax = readNumber("noemiTax");
-      const emiDiscount = readNumber("noemiDiscount");
-      const emiTotal = emiPrice + emiFee + emiTax;
-      const upfront = emiPrice - emiDiscount;
-      const emiExtra = emiTotal - upfront;
-      const months = Number(byId("noemiMonths").value);
-      const apr = emiExtra > 0 && upfront > 0 && months > 0 ? (((emiTotal / upfront) ** (12 / months) - 1) * 100) : 0;
-      setText("noemiTotal", formatMoney(emiTotal));
-      setText("noemiUpfront", formatMoney(upfront));
-      setText("noemiExtra", formatMoney(emiExtra));
-      setText("noemiApr", `${apr.toFixed(1)}%`);
-      setText("noemiWinner", emiExtra <= 0 ? `EMI wins; save ${formatMoney(-emiExtra)}` : `Upfront Payment wins; save ${formatMoney(emiExtra)}`);
-
       const you = readNumber("splitYou");
       const friend = readNumber("splitFriend");
       const threshold = readNumber("splitThreshold");
@@ -1107,36 +1091,6 @@ button:focus-visible {
       setText("repairVerdict", repair ? "REPAIR IT — saves money and reduces e-waste." : "REPLACE IT — the repair cost or remaining life makes it a poor bet.");
       byId("repairVerdict").className = "suite-verdict mt-5" + (repair ? "" : " amber");
 
-      const products = [
-        {name:"Wireless Noise-Cancelling Headphones",mrp:4999,regular:1799,sale:1899,history:[1890,1799,1899,1799,1899,1899],avg:1999,lowest:1799,verdict:"FAKE DISCOUNT ALERT: ₹100 higher than normal!"},
-        {name:"Stainless Steel Insulated Water Bottle (1L)",mrp:1299,regular:699,sale:549,history:[799,749,699,649,699,549],avg:699,lowest:549,verdict:"GENUINE DEAL: Lowest price in 6 months!"},
-        {name:"Ergonomic School Backpack (32L)",mrp:2999,regular:1299,sale:1249,history:[1299,1349,1299,1399,1299,1249],avg:1299,lowest:1249,verdict:"AVERAGE PRICE: Only 3.8% off real price, not 58%!"},
-        {name:"Smart Fitness Band",mrp:3999,regular:1999,sale:1499,history:[1999,1899,1799,1699,1599,1499],avg:1999,lowest:1499,verdict:"GENUINE DEAL: 25% below 6-month average!"},
-        {name:"Scientific Calculator (FX-991)",mrp:1595,regular:1195,sale:1250,history:[1195,1195,1250,1195,1250,1250],avg:1195,lowest:1195,verdict:"FAKE DISCOUNT ALERT: Priced above regular store rate!"}
-      ];
-      const choice = byId("fakeSelect").value;
-      byId("fakeCustom").hidden = choice !== "custom";
-      const product = choice === "custom" ? {mrp:readNumber("fakeMrp"),regular:readNumber("fakeRegular"),sale:readNumber("fakeSale"),history:[readNumber("fakeRegular"),readNumber("fakeMrp"),readNumber("fakeSale")],avg:readNumber("fakeRegular"),lowest:readNumber("fakeSale"),verdict:""} : products[Number(choice)];
-      const adDisc = product.mrp > 0 ? (1 - product.sale / product.mrp) * 100 : 0;
-      const realDisc = product.regular > 0 ? (1 - product.sale / product.regular) * 100 : 0;
-      let verdict = product.verdict;
-      if (choice === "custom") {
-        verdict = product.sale < product.regular ? (product.sale <= product.lowest ? "GENUINE DEAL: Lowest entered price!" : "POSSIBLE DEAL: Below regular price") : product.sale === product.regular ? "AVERAGE PRICE: No real discount!" : "FAKE DISCOUNT ALERT: Priced above regular store rate!";
-      }
-      setText("fakeAdDisc", `${adDisc.toFixed(1)}%`);
-      setText("fakeRealDisc", `${realDisc.toFixed(1)}%`);
-      setText("fakeAvg", formatMoney(product.avg));
-      setText("fakeVerdict", verdict);
-      byId("fakeVerdict").className = "suite-verdict " + (verdict.includes("FAKE") ? "crimson" : verdict.includes("GENUINE") ? "" : "amber");
-      const history = product.history && product.history.length ? product.history : [product.regular, product.sale];
-      const max = Math.max(...history, product.sale);
-      const min = Math.min(...history, product.sale);
-      const points = history.map((value, index) => {
-        const x = history.length === 1 ? 300 : index * 600 / (history.length - 1);
-        const y = max === min ? 75 : 135 - ((value - min) / (max - min)) * 120;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(" ");
-      byId("fakeSpark").innerHTML = '<polyline fill="none" stroke="#d4af37" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" points="' + points + '"/><line x1="0" y1="145" x2="600" y2="145" stroke="rgba(212,175,55,.18)"/>';
     } catch (error) {
       console.error("New Smart Buyer tool error:", error);
       showToast("A new tool could not be calculated. Check the entered values.");
@@ -1240,10 +1194,8 @@ button:focus-visible {
       `Hours of Life: ${byId("lifeNeeded").textContent} for ${byId("lifeProduct").textContent}`,
       `Cost Per Use: ${byId("cpuPerUse").textContent}; ${byId("cpuVerdict").textContent}`,
       `Combo Check: ${byId("bundleVerdict").textContent}`,
-      `No-Cost EMI: ${byId("noemiWinner").textContent}`,
       `Split Cart: ${byId("splitStatus").textContent}`,
       `Repair Advisor: ${byId("repairVerdict").textContent}`,
-      `Fake Discount Check: ${byId("fakeVerdict").textContent}`,
     ].join("\n");
     copyText(report, "Summary copied. Paste it into your project notes or message.", "This browser blocked clipboard access. Try Share summary in a browser that allows copying.");
   }
@@ -1472,7 +1424,7 @@ button:focus-visible {
       <div class="tool-nav-head">
         <p class="eyebrow tool-nav-title">Your toolkit</p>
         <div class="tool-nav-controls">
-          <span class="tool-nav-count">15 tools</span>
+          <span class="tool-nav-count">13 tools</span>
           <button type="button" class="tool-nav-arrow" data-tool-scroll="left" aria-label="Scroll tools left"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m12.5 5-5 5 5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button type="button" class="tool-nav-arrow" data-tool-scroll="right" aria-label="Scroll tools right"><svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" aria-hidden="true"><path d="m7.5 5 5 5-5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
@@ -1489,10 +1441,8 @@ button:focus-visible {
       <button id="tab-life" class="tool-tab" role="tab" data-tab="life" aria-controls="panel-life" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Life cost</span></button>
       <button id="tab-cpu" class="tool-tab" role="tab" data-tab="cpu" aria-controls="panel-cpu" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 16V8m5 8V4m5 12v-5m4 5H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Cost / use</span></button>
       <button id="tab-bundle" class="tool-tab" role="tab" data-tab="bundle" aria-controls="panel-bundle" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 6h14l-1 10H4L3 6ZM6 6V4h8v2M7 10h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Combo check</span></button>
-      <button id="tab-noemi" class="tool-tab" role="tab" data-tab="noemi" aria-controls="panel-noemi" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 8h8M6 12h3m3 0h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>EMI trap</span></button>
       <button id="tab-split" class="tool-tab" role="tab" data-tab="split" aria-controls="panel-split" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="12" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M9.5 9.5 11.5 10.5M10 5h6m-2-2 2 2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Split cart</span></button>
       <button id="tab-repair" class="tool-tab" role="tab" data-tab="repair" aria-controls="panel-repair" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m12.5 3 4.5 4.5-8.5 8.5H4v-4.5l8.5-8.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m10.5 5 4.5 4.5" stroke="currentColor" stroke-width="1.6"/></svg><span>Repair / replace</span></button>
-      <button id="tab-fake" class="tool-tab" role="tab" data-tab="fake" aria-controls="panel-fake" aria-selected="false" tabindex="-1"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 15 8 10l3 3 6-7M13 6h4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fake discount</span></button>
     </div></nav>
     <main class="pb-7">
       <section id="panel-unit" class="tab-panel" role="tabpanel" aria-labelledby="tab-unit" tabindex="0" data-panel="unit">
@@ -1598,11 +1548,6 @@ button:focus-visible {
         <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div><label class="field-label" for="bundleSingle">Single price · ₹</label><input id="bundleSingle" class="input-control" type="number" value="250"></div><div><label class="field-label" for="bundleDiscount">Single discount %</label><input id="bundleDiscount" class="input-control" type="number" value="10"></div></div><div class="suite-grid two mt-4"><button id="bundleOfferType" class="preset-chip justify-center" type="button" aria-pressed="true">Buy X, Get Y Free</button><button id="bundleComboType" class="preset-chip justify-center" type="button" aria-pressed="false">Festive Combo</button></div><div class="suite-grid three mt-4"><div><label class="field-label" for="bundlePaid">Paid X</label><input id="bundlePaid" class="input-control" type="number" value="2"></div><div><label class="field-label" for="bundleFree">Free Y</label><input id="bundleFree" class="input-control" type="number" value="1"></div><div><label class="field-label" for="bundleNeed">Need N</label><input id="bundleNeed" class="input-control" type="number" value="1"></div></div><div class="mt-4"><label class="field-label" for="bundleCombo">Combo total for N items · ₹</label><input id="bundleCombo" class="input-control" type="number" value="650"></div></article>
         <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">Single unit</p><p id="bundleSingleUnit" class="suite-value">₹225.00</p></div><div class="suite-well"><p class="result-label">Bundle unit</p><p id="bundleUnit" class="suite-value text-emerald-200">₹166.67</p></div><div class="suite-well"><p class="result-label">Buy only needed</p><p id="bundleNeedCash" class="suite-value">₹225.00</p></div><div class="suite-well"><p class="result-label">Bundle outflow</p><p id="bundleCash" class="suite-value">₹500.00</p></div></div><p id="bundleVerdict" class="suite-verdict mt-5">True Saver</p></aside></div>
       </section>
-      <section id="panel-noemi" class="tab-panel" role="tabpanel" data-panel="noemi" hidden>
-        <div class="mb-5"><p class="eyebrow mb-2">4 · No-cost EMI trap</p><h2 class="section-heading">EMI vs. upfront payment</h2></div>
-        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div class="suite-grid two"><div><label class="field-label" for="noemiPrice">Sticker price · ₹</label><input id="noemiPrice" class="input-control" type="number" value="24000"></div><div><label class="field-label" for="noemiMonths">Tenure</label><select id="noemiMonths" class="input-control"><option>3</option><option selected>6</option><option>9</option><option>12</option></select></div></div><div class="suite-grid two"><div><label class="field-label" for="noemiFee">Processing fee · ₹</label><input id="noemiFee" class="input-control" type="number" value="299"></div><div><label class="field-label" for="noemiTax">Interest/GST · ₹</label><input id="noemiTax" class="input-control" type="number" value="1140"></div></div><div><label class="field-label" for="noemiDiscount">Upfront card discount · ₹</label><input id="noemiDiscount" class="input-control" type="number" value="1500"></div></article>
-        <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">True EMI total</p><p id="noemiTotal" class="suite-value text-amber-300">₹25,439.00</p></div><div class="suite-well"><p class="result-label">Upfront total</p><p id="noemiUpfront" class="suite-value text-emerald-200">₹22,500.00</p></div></div><div class="suite-grid two mt-3"><div class="suite-well"><p class="result-label">Extra for EMI</p><p id="noemiExtra" class="suite-value">₹2,939.00</p></div><div class="suite-well"><p class="result-label">Effective APR</p><p id="noemiApr" class="suite-value">—</p></div></div><p id="noemiWinner" class="suite-verdict mt-5">Upfront Payment wins; save ₹2,939.00</p></aside></div>
-      </section>
       <section id="panel-split" class="tab-panel" role="tabpanel" data-panel="split" hidden>
         <div class="mb-5"><p class="eyebrow mb-2">5 · Split-cart optimizer</p><h2 class="section-heading">Fair bank-offer split</h2></div>
         <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div><label class="field-label" for="splitYou">Your cart · ₹</label><input id="splitYou" class="input-control" type="number" value="3200"></div><div><label class="field-label" for="splitFriend">Friend cart · ₹</label><input id="splitFriend" class="input-control" type="number" value="2100"></div></div><div class="suite-grid two mt-4"><div><label class="field-label" for="splitThreshold">Minimum spend · ₹</label><input id="splitThreshold" class="input-control" type="number" value="5000"></div><div><label class="field-label" for="splitDiscount">Card discount · ₹</label><input id="splitDiscount" class="input-control" type="number" value="750"></div></div><div class="suite-grid two mt-4"><button id="splitProp" class="preset-chip justify-center" type="button" aria-pressed="true">Proportional</button><button id="splitEqual" class="preset-chip justify-center" type="button" aria-pressed="false">50 / 50</button></div></article>
@@ -1612,11 +1557,6 @@ button:focus-visible {
         <div class="mb-5"><p class="eyebrow mb-2">6 · 50% rule</p><h2 class="section-heading">Repair vs. replace advisor</h2></div>
         <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div><label class="field-label" for="repairName">Gadget / appliance</label><input id="repairName" class="input-control" value="Smartphone / Study Laptop"></div><div class="suite-grid two"><div><label class="field-label" for="repairCost">Repair cost · ₹</label><input id="repairCost" class="input-control" type="number" value="4500"></div><div><label class="field-label" for="repairNew">Replacement · ₹</label><input id="repairNew" class="input-control" type="number" value="18000"></div></div><div class="suite-grid two"><div><label class="field-label" for="repairAge">Current age (years)</label><input id="repairAge" class="input-control" type="number" value="2"></div><div><label class="field-label" for="repairLife">Expected lifespan (years)</label><input id="repairLife" class="input-control" type="number" value="4"></div></div></article>
         <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">Repair / replace</p><p id="repairRatio" class="suite-value">25.0%</p></div><div class="suite-well"><p class="result-label">Remaining life</p><p id="repairRemaining" class="suite-value text-emerald-200">50.0%</p></div></div><p id="repairVerdict" class="suite-verdict mt-5">REPAIR IT — saves money and reduces e-waste.</p></aside></div>
-      </section>
-      <section id="panel-fake" class="tab-panel" role="tabpanel" data-panel="fake" hidden>
-        <div class="mb-5"><p class="eyebrow mb-2">7 · Price-history checker</p><h2 class="section-heading">Fake discount detector</h2></div>
-        <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5"><label class="field-label" for="fakeSelect">Product</label><select id="fakeSelect" class="input-control"><option value="0">Wireless Noise-Cancelling Headphones</option><option value="1">Stainless Steel Insulated Water Bottle (1L)</option><option value="2">Ergonomic School Backpack (32L)</option><option value="3">Smart Fitness Band</option><option value="4">Scientific Calculator (FX-991)</option><option value="custom">Custom Price Check</option></select><div id="fakeCustom" class="suite-grid two mt-4" hidden><div><label class="field-label" for="fakeMrp">Advertised MRP · ₹</label><input id="fakeMrp" class="input-control" type="number" value="2000"></div><div><label class="field-label" for="fakeRegular">Regular price · ₹</label><input id="fakeRegular" class="input-control" type="number" value="1500"></div><div class="sm:col-span-2"><label class="field-label" for="fakeSale">Current sale · ₹</label><input id="fakeSale" class="input-control" type="number" value="1400"></div></div></article>
-        <aside class="glass-panel rounded-[18px] p-5"><div id="fakeVerdict" class="suite-verdict crimson">FAKE DISCOUNT ALERT</div><div class="suite-grid three mt-4"><div class="suite-well"><p class="result-label">Advertised disc.</p><p id="fakeAdDisc" class="suite-value">62.0%</p></div><div class="suite-well"><p class="result-label">Real disc.</p><p id="fakeRealDisc" class="suite-value">-5.6%</p></div><div class="suite-well"><p class="result-label">6-month avg.</p><p id="fakeAvg" class="suite-value">₹1,999</p></div></div><svg id="fakeSpark" class="sparkline mt-4" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></aside></div>
       </section>
     </main>
     <footer class="footer-line mt-5 flex flex-col items-center justify-between gap-2 py-5 text-center text-[.64rem] sm:flex-row sm:text-left"><span>Grade 8 Financial Literacy PBL • Smart Consumer &amp; Value-Based Purchasing Toolkit</span><span class="text-zinc-600">Think clearly. Spend intentionally.</span></footer>
