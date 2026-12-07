@@ -41,9 +41,9 @@ body {
   background: radial-gradient(circle at top, #0b2618 0%, #050806 65%);
   background-attachment: fixed;
 }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { color: inherit; -webkit-tap-highlight-color: transparent; }
-button:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid rgba(52, 211, 153, .86);
   outline-offset: 3px;
 }
@@ -685,6 +685,31 @@ button:focus-visible {
 [class*="bg-emerald"], [class*="bg-green"], [class*="bg-mint"] {
   background-color: rgba(212, 175, 55, .12) !important;
 }
+.learning-panel { border-color: rgba(212, 175, 55, .32); }
+.learning-goals { padding-left: 1.15rem; list-style: disc; }
+.learning-goals li::marker { color: var(--gold-light); }
+.reflection-box { border-color: rgba(212, 175, 55, .27); }
+.reflection-input { min-height: 6rem; resize: vertical; white-space: pre-wrap; }
+.report-entry { border-color: rgba(212, 175, 55, .22); }
+.report-results > div { border: 1px solid rgba(212, 175, 55, .15); border-radius: 10px; padding: 10px 12px; }
+.report-results dt { color: #a89d7d; font-size: .68rem; font-weight: 700; }
+.report-results dd { margin-top: 3px; color: #f4d675; font-size: .9rem; font-weight: 800; overflow-wrap: anywhere; }
+.report-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reference-link { color: #f4d675; text-decoration: underline; text-underline-offset: 3px; }
+.glossary-list dt { color: #f4d675; font-weight: 800; }
+.glossary-list dd { margin-left: 0; color: #cbd5cf; }
+textarea.input-control { min-height: 6rem; padding: 12px 14px; line-height: 1.55; }
+@media print {
+  @page { margin: 16mm; }
+  html, body { min-width: 0; background: #fff !important; color: #111 !important; }
+  body * { visibility: hidden !important; }
+  #report, #report * { visibility: visible !important; color: #111 !important; }
+  #report { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; border: 0; padding: 0; background: #fff !important; box-shadow: none; }
+  #report .action-button { display: none !important; }
+  #report .report-entry, #report .report-results > div { border-color: #bbb !important; background: #fff !important; break-inside: avoid; }
+  #report .report-results dt, #report .report-results dd, #report .eyebrow { color: #111 !important; }
+  #reportEmpty { border-color: #bbb !important; background: #fff !important; }
+}
   </style>
   <script>
 (() => {
@@ -708,6 +733,23 @@ button:focus-visible {
   ];
   let cartItems = defaultCartItems.map((item) => ({ ...item }));
   let nextCartItemId = 4;
+  const progressStorageKey = "smartBuyerLearningProgress";
+  const toolDefinitions = [
+    { key: "unit", title: "True unit price", question: "Which option is the better value per unit, and what details helped you decide?", results: [["unitWinner", "Comparison"], ["unitSaving", "Difference"], ["unitA", "Option A unit price"], ["unitB", "Option B unit price"]] },
+    { key: "offers", title: "Offer decoder", question: "Does the offer save money only if you buy more than you need? Explain using the totals.", results: [["bogoDiscount", "Bundle discount"], ["bogoUnit", "Price per item"], ["bogoBill", "Bundle bill"], ["actualCashback", "Cashback"], ["cashbackDiscount", "Actual cashback rate"], ["netPayable", "Amount payable"]] },
+    { key: "traps", title: "Marketing trick scanner", question: "Which tactic would make you pause and check the offer more carefully?", results: [["trapCount", "Tactics selected"], ["riskBadge", "Risk level"], ["riskMessage", "What to consider"]] },
+    { key: "value", title: "Need vs. want value check", question: "Would this purchase feel worthwhile at the cost per use shown? Why or why not?", results: [["costPerUse", "Cost per use"], ["opportunityCost", "Five-year illustration"]] },
+    { key: "shrink", title: "Shrinkflation detector", question: "How might a smaller package hide a price increase from a shopper?", results: [["shrinkAlert", "Comparison"], ["oldUnitPrice", "Old unit price"], ["newUnitPrice", "New unit price"], ["weightLost", "Quantity change"], ["hiddenHike", "Unit-price change"]] },
+    { key: "emi", title: "No-cost EMI & BNPL decoder", question: "Is 'no-cost' EMI really free? What would you check before agreeing?", results: [["emiTrueTotal", "True total cost"], ["emiExtra", "Extra cost vs cash"], ["emiAnnualRate", "Estimated annual cost rate"]] },
+    { key: "subscriptions", title: "Subscription & auto-renewal drain", question: "Which renewal date or reminder would help you avoid paying for a service you no longer use?", results: [["subscriptionLabel", "Subscription"], ["drainOneYear", "One-year cost"], ["drainFiveYears", "Five-year cost"], ["subscriptionWealth", "Illustrative invested value"]] },
+    { key: "cart", title: "Smart cart & impulse budget guard", question: "If your cart is over budget, which item could you remove first, and why?", results: [["cartStatus", "Budget status"], ["cartTotal", "Cart total"], ["budgetRemaining", "Budget remaining"], ["needsShare", "Needs share"], ["wantsShare", "Wants share"]] },
+    { key: "life", title: "Work-time cost converter", question: "Would you trade the work time shown for this item? What makes it worth it or not?", results: [["lifeProduct", "Item"], ["lifeHourly", "Hourly value"], ["lifeNeeded", "Work time"], ["lifeDays", "Workdays"]] },
+    { key: "cpu", title: "Value estimator", question: "How often will you realistically use the item, and how does that change its cost per use?", results: [["cpuPerUse", "Cost per use"], ["cpuFuture", "Five-year illustration"], ["cpuVerdict", "Value check"]] },
+    { key: "bundle", title: "Bundle vs. single", question: "Would you buy the extra items without the deal? Compare the bundle outflow with what you need.", results: [["bundleSingleUnit", "Single unit"], ["bundleUnit", "Bundle unit"], ["bundleNeedCash", "Cost for needed items"], ["bundleCash", "Bundle outflow"], ["bundleVerdict", "Result"]] },
+    { key: "split", title: "Fair bank-offer split", question: "Does sharing the offer make the deal fair for both shoppers? Use the amounts to explain.", results: [["splitStatus", "Offer status"], ["splitYourShare", "Your discount share"], ["splitFriendShare", "Friend's discount share"], ["splitYouPay", "Your payment"], ["splitFriendPay", "Friend's payment"]] },
+    { key: "repair", title: "Repair vs. replace advisor", question: "What else would you check—such as safety, warranty or likely future repairs—before choosing?", results: [["repairRatio", "Repair cost vs replacement"], ["repairRemaining", "Estimated life remaining"], ["repairVerdict", "Result"]] }
+  ];
+  let savedProgress = { version: 1, tools: {} };
 
   function showToast(message) {
     window.clearTimeout(toastTimer);
@@ -1097,6 +1139,166 @@ button:focus-visible {
     }
   }
 
+  function createReflectionBoxes() {
+    const template = byId("reflectionTemplate");
+    toolDefinitions.forEach((tool) => {
+      const panel = byId(`panel-${tool.key}`);
+      const reflection = template.content.firstElementChild.cloneNode(true);
+      const question = reflection.querySelector("[data-reflection-question]");
+      const label = reflection.querySelector("[data-reflection-label]");
+      const textarea = reflection.querySelector("[data-reflection]");
+      const headingId = `reflection-heading-${tool.key}`;
+      const reflectionId = `reflection-${tool.key}`;
+      reflection.setAttribute("aria-labelledby", headingId);
+      reflection.querySelector(".eyebrow").id = headingId;
+      question.textContent = tool.question;
+      label.htmlFor = reflectionId;
+      textarea.id = reflectionId;
+      textarea.dataset.reflection = tool.key;
+      textarea.setAttribute("aria-label", `Reflection for ${tool.title}`);
+      panel.append(reflection);
+    });
+  }
+
+  function readSavedProgress() {
+    try {
+      const stored = window.localStorage.getItem(progressStorageKey);
+      if (!stored) return { version: 1, tools: {} };
+      const parsed = JSON.parse(stored);
+      if (!parsed || parsed.version !== 1 || !parsed.tools || typeof parsed.tools !== "object") return { version: 1, tools: {} };
+      const tools = {};
+      toolDefinitions.forEach((tool) => {
+        const entry = parsed.tools[tool.key];
+        if (!entry || typeof entry !== "object" || entry.used !== true) return;
+        const snapshot = Array.isArray(entry.snapshot)
+          ? entry.snapshot.filter((item) => item && typeof item.label === "string" && typeof item.value === "string")
+          : [];
+        tools[tool.key] = {
+          used: true,
+          reflection: typeof entry.reflection === "string" ? entry.reflection : "",
+          snapshot
+        };
+      });
+      return { version: 1, tools };
+    } catch (error) {
+      console.warn("Saved progress could not be read; continuing without it.", error);
+      return { version: 1, tools: {} };
+    }
+  }
+
+  function writeSavedProgress() {
+    try {
+      window.localStorage.setItem(progressStorageKey, JSON.stringify(savedProgress));
+    } catch (error) {
+      console.warn("Saved progress could not be written; the app will continue without saving.", error);
+    }
+  }
+
+  function snapshotForTool(tool) {
+    return tool.results.map(([id, label]) => ({
+      label,
+      value: byId(id)?.textContent.trim() || "—"
+    }));
+  }
+
+  function renderReport() {
+    const container = byId("reportEntries");
+    const emptyMessage = byId("reportEmpty");
+    while (container.firstChild) container.removeChild(container.firstChild);
+    const usedTools = toolDefinitions.filter((tool) => savedProgress.tools[tool.key]?.used);
+    emptyMessage.hidden = usedTools.length > 0;
+    usedTools.forEach((tool) => {
+      const entry = savedProgress.tools[tool.key];
+      const article = document.createElement("article");
+      article.className = "report-entry rounded-2xl border border-emerald-100/10 bg-black/20 p-4 sm:p-5";
+      const heading = document.createElement("h3");
+      heading.className = "display-font text-lg font-bold text-emerald-100";
+      heading.textContent = tool.title;
+      article.append(heading);
+
+      const results = document.createElement("dl");
+      results.className = "report-results mt-3 grid gap-2 sm:grid-cols-2";
+      entry.snapshot.forEach((item) => {
+        const row = document.createElement("div");
+        const term = document.createElement("dt");
+        const value = document.createElement("dd");
+        term.textContent = item.label;
+        value.textContent = item.value;
+        row.append(term, value);
+        results.append(row);
+      });
+      article.append(results);
+
+      const reflectionHeading = document.createElement("h4");
+      reflectionHeading.className = "mt-4 text-xs font-extrabold uppercase tracking-wide text-amber-200";
+      reflectionHeading.textContent = "Reflection";
+      const question = document.createElement("p");
+      question.className = "mt-2 text-sm font-semibold text-zinc-200";
+      question.textContent = tool.question;
+      const answer = document.createElement("p");
+      answer.className = "report-answer mt-2 text-sm leading-6 text-zinc-300";
+      answer.textContent = entry.reflection || "No reflection written yet.";
+      article.append(reflectionHeading, question, answer);
+      container.append(article);
+    });
+  }
+
+  function recordToolUse(key) {
+    const tool = toolDefinitions.find((item) => item.key === key);
+    if (!tool) return;
+    const previous = savedProgress.tools[key];
+    savedProgress.tools[key] = {
+      used: true,
+      reflection: byId(`reflection-${key}`)?.value ?? previous?.reflection ?? "",
+      snapshot: snapshotForTool(tool)
+    };
+    writeSavedProgress();
+    renderReport();
+  }
+
+  function recordProgressInteraction(event) {
+    const target = event.target instanceof Element ? event.target : event.target.parentElement;
+    if (!target) return;
+    const panel = target.closest(".tab-panel");
+    if (panel) {
+      recordToolUse(panel.dataset.panel);
+      return;
+    }
+    const tab = target.closest("[data-tab]");
+    if (tab) recordToolUse(tab.dataset.tab);
+  }
+
+  function refreshUsedSnapshots() {
+    const usedTools = toolDefinitions.filter((tool) => savedProgress.tools[tool.key]?.used);
+    if (usedTools.length === 0) return;
+    usedTools.forEach((tool) => {
+      savedProgress.tools[tool.key].snapshot = snapshotForTool(tool);
+    });
+    writeSavedProgress();
+    renderReport();
+  }
+
+  function clearSavedProgress() {
+    savedProgress = { version: 1, tools: {} };
+    document.querySelectorAll("[data-reflection]").forEach((textarea) => { textarea.value = ""; });
+    try {
+      window.localStorage.removeItem(progressStorageKey);
+    } catch (error) {
+      console.warn("Saved progress could not be removed from storage.", error);
+    }
+    renderReport();
+    showToast("Your saved report and reflections have been cleared.");
+  }
+
+  function registerServiceWorker() {
+    const localDevelopment = window.location.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    if (!("serviceWorker" in navigator) || (window.location.protocol !== "https:" && !localDevelopment)) return;
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+      console.warn("Offline support could not be enabled.", error);
+    });
+  }
+
   // Every tool is recalculated from one guarded event boundary so input mistakes stay recoverable.
   function recalculateAll() {
     try {
@@ -1158,7 +1360,7 @@ button:focus-visible {
       if (input.type === "checkbox" || input.type === "radio") input.checked = input.defaultChecked;
       else input.value = input.defaultValue;
     });
-    document.querySelectorAll("textarea").forEach((textarea) => { textarea.value = textarea.defaultValue; });
+    document.querySelectorAll("textarea:not([data-reflection])").forEach((textarea) => { textarea.value = textarea.defaultValue; });
     document.querySelectorAll("select").forEach((select) => {
       const selectedDefault = [...select.options].find((option) => option.defaultSelected);
       select.value = selectedDefault ? selectedDefault.value : select.options[0].value;
@@ -1177,6 +1379,7 @@ button:focus-visible {
     renderCartItems();
     activateTab("unit");
     recalculateAll();
+    refreshUsedSnapshots();
     showToast("All tools are reset to their shopping examples.");
   }
 
@@ -1259,6 +1462,9 @@ button:focus-visible {
   function bindEvents() {
     document.addEventListener("input", recalculateAll);
     document.addEventListener("change", recalculateAll);
+    document.addEventListener("input", recordProgressInteraction);
+    document.addEventListener("change", recordProgressInteraction);
+    document.addEventListener("click", recordProgressInteraction);
     document.querySelectorAll("[data-tool-scroll]").forEach((button) => {
       button.addEventListener("click", () => {
         const rail = byId("toolRail");
@@ -1276,6 +1482,7 @@ button:focus-visible {
         const tabs = [...document.querySelectorAll("[data-tab]")];
         const nextIndex = (tabs.indexOf(tab) + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
         activateTab(tabs[nextIndex].dataset.tab, true);
+        recordToolUse(tabs[nextIndex].dataset.tab);
       });
     });
     document.querySelectorAll("[data-preset]").forEach((button) => button.addEventListener("click", () => applyPreset(button.dataset.preset)));
@@ -1358,6 +1565,8 @@ button:focus-visible {
     byId("resetButton").addEventListener("click", resetApp);
     byId("shareButton").addEventListener("click", shareSummary);
     byId("installButton").addEventListener("click", installOrDownload);
+    byId("clearDataButton").addEventListener("click", clearSavedProgress);
+    byId("printReportButton").addEventListener("click", () => window.print());
     byId("toastClose").addEventListener("click", hideToast);
     window.addEventListener("beforeinstallprompt", (event) => {
       event.preventDefault();
@@ -1370,6 +1579,12 @@ button:focus-visible {
   }
 
   function initialize() {
+    createReflectionBoxes();
+    savedProgress = readSavedProgress();
+    toolDefinitions.forEach((tool) => {
+      const saved = savedProgress.tools[tool.key];
+      if (saved) byId(`reflection-${tool.key}`).value = saved.reflection;
+    });
     bindEvents();
     const manifestLink = document.querySelector('link[rel="manifest"]') || document.createElement("link");
     manifestLink.rel = "manifest";
@@ -1377,6 +1592,8 @@ button:focus-visible {
     if (!manifestLink.parentNode) document.head.append(manifestLink);
     renderCartItems();
     recalculateAll();
+    renderReport();
+    registerServiceWorker();
     const loadingScreen = byId("loadingScreen");
     document.body.setAttribute("aria-busy", "false");
     loadingScreen.setAttribute("aria-hidden", "true");
@@ -1425,8 +1642,34 @@ button:focus-visible {
           </div>
         </div>
       </div>
-      <div class="app-header-meta"><span class="app-meta-dot" aria-hidden="true"></span><span>15 practical deal tools</span><span class="app-meta-divider" aria-hidden="true"></span><span>Built for real-life shopping decisions</span></div>
+      <div class="app-header-meta"><span class="app-meta-dot" aria-hidden="true"></span>      <span>13 practical deal tools</span><span class="app-meta-divider" aria-hidden="true"></span><span>Built for real-life shopping decisions</span></div>
     </header>
+    <section class="learning-panel glass-panel mb-6 rounded-[22px] p-5 sm:p-7" aria-labelledby="driving-question">
+      <div class="grid gap-5 lg:grid-cols-[1.15fr_.85fr] lg:items-start">
+        <div>
+          <p class="eyebrow mb-2">Driving question</p>
+          <h2 id="driving-question" class="display-font text-xl font-extrabold leading-tight text-emerald-50 sm:text-2xl">How can anyone spot a genuinely good deal and avoid paying more than they should?</h2>
+          <ul class="learning-goals mt-4 grid gap-2 text-sm leading-6 text-zinc-300 sm:grid-cols-3">
+            <li>Compare the full cost, not just the sticker price.</li>
+            <li>Spot offer tricks, extra charges and pressure tactics.</li>
+            <li>Make a spending choice you can explain with evidence.</li>
+          </ul>
+        </div>
+        <details class="how-to-panel rounded-2xl border border-emerald-100/10 bg-black/20 p-4">
+          <summary class="cursor-pointer font-bold text-emerald-100">How to use</summary>
+          <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-zinc-300">
+            <li>Choose a tool that fits the shopping question you have.</li>
+            <li>Enter the prices, quantities or terms you want to compare.</li>
+            <li>Read the results, then check what details could change them.</li>
+            <li>Write a short reflection and review your Smart Buyer Report.</li>
+          </ol>
+        </details>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-emerald-100/10 pt-4">
+        <p class="disclaimer-note max-w-3xl text-xs leading-5 text-amber-100/85" role="note">Prices and offers are entered by you. This tool does not check live listings or merchant terms. Results are estimates for learning, not financial advice.</p>
+        <a class="action-button action-secondary" href="#report">My Smart Buyer Report</a>
+      </div>
+    </section>
     <nav aria-label="Financial tools" class="tool-nav mb-7">
       <div class="tool-nav-head">
         <p class="eyebrow tool-nav-title">Your toolkit</p>
@@ -1565,7 +1808,76 @@ button:focus-visible {
         <div class="suite-grid two"><article class="glass-panel rounded-[18px] p-5 suite-grid"><div><label class="field-label" for="repairName">Gadget / appliance</label><input id="repairName" class="input-control" value="Smartphone / Study Laptop"></div><div class="suite-grid two"><div><label class="field-label" for="repairCost">Repair cost · ₹</label><input id="repairCost" class="input-control" type="number" value="4500"></div><div><label class="field-label" for="repairNew">Replacement · ₹</label><input id="repairNew" class="input-control" type="number" value="18000"></div></div><div class="suite-grid two"><div><label class="field-label" for="repairAge">Current age (years)</label><input id="repairAge" class="input-control" type="number" value="2"></div><div><label class="field-label" for="repairLife">Expected lifespan (years)</label><input id="repairLife" class="input-control" type="number" value="4"></div></div></article>
         <aside class="glass-panel rounded-[18px] p-5"><div class="suite-grid two"><div class="suite-well"><p class="result-label">Repair / replace</p><p id="repairRatio" class="suite-value">25.0%</p></div><div class="suite-well"><p class="result-label">Remaining life</p><p id="repairRemaining" class="suite-value text-emerald-200">50.0%</p></div></div><p id="repairVerdict" class="suite-verdict mt-5">REPAIR IT — saves money and reduces e-waste.</p></aside></div>
       </section>
+      <template id="reflectionTemplate">
+        <section class="reflection-box glass-panel mt-5 rounded-[18px] p-4 sm:p-5" aria-labelledby="reflection-heading">
+          <p class="eyebrow">Reflect</p>
+          <p class="reflection-question mt-2 text-sm leading-6 text-zinc-200" data-reflection-question></p>
+          <label class="field-label mt-4" data-reflection-label>Your answer</label>
+          <textarea class="input-control reflection-input mt-2 min-h-24 w-full resize-y" data-reflection rows="3" maxlength="1200"></textarea>
+          <p class="mt-2 text-[.68rem] leading-5 text-zinc-500">Saved on this device when browser storage is available.</p>
+        </section>
+      </template>
     </main>
+    <section id="report" class="report-panel glass-panel mb-6 rounded-[22px] p-5 sm:p-7" aria-labelledby="report-title">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p class="eyebrow mb-2">Your learning record</p>
+          <h2 id="report-title" class="display-font text-2xl font-extrabold text-emerald-50">My Smart Buyer Report</h2>
+          <p class="muted mt-2 max-w-2xl text-sm leading-6">This report collects snapshots and reflections for tools you have used. When browser storage is available, it stays on this device unless you print or save it.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="printReportButton" class="action-button action-primary" type="button">Print / Save as PDF</button>
+          <button id="clearDataButton" class="action-button action-secondary" type="button">Clear my data</button>
+        </div>
+      </div>
+      <p id="reportEmpty" class="mt-5 rounded-xl border border-emerald-100/10 bg-black/20 p-4 text-sm leading-6 text-zinc-400">Use a tool or write a reflection to start your report. Browser storage, when available, keeps saved progress only on this device.</p>
+      <div id="reportEntries" class="mt-5 space-y-4" aria-live="polite"></div>
+    </section>
+    <section class="reference-panel mb-6 grid gap-4 lg:grid-cols-2" aria-label="Learning references">
+      <details class="glass-panel rounded-[20px] p-5">
+        <summary class="cursor-pointer font-bold text-emerald-100">References and credits</summary>
+        <div class="mt-4 space-y-5 text-sm leading-6 text-zinc-300">
+          <div>
+            <h2 class="eyebrow">Research cited in the tools</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+              <li>Russo (1977); Sprott et al. (2003) — TODO: verify bibliographic details.</li>
+              <li>Chen et al. (2012); Morwitz et al. (1998) — TODO: verify bibliographic details.</li>
+              <li>Huber et al. (1982); Mathur et al. (2019) — TODO: verify bibliographic details.</li>
+              <li>India CCPA Dark Patterns Guidelines (2023) — TODO: verify source and title.</li>
+              <li>Thaler (1985); Frederick et al. (2009) — TODO: verify bibliographic details.</li>
+              <li>Gourville &amp; Koehler (2004) — TODO: verify bibliographic details.</li>
+              <li>Prelec &amp; Loewenstein (1998) — TODO: verify bibliographic details.</li>
+              <li>DellaVigna &amp; Malmendier (2006), “Paying Not to Go to the Gym” — TODO: verify bibliographic details.</li>
+              <li>Heath &amp; Soll (1996) — TODO: verify bibliographic details.</li>
+            </ul>
+          </div>
+          <div>
+            <h2 class="eyebrow">Learning formulas</h2>
+            <ul class="mt-2 list-disc space-y-1 pl-5">
+              <li>Net cost = sticker price × (1 − discount % ÷ 100) + extra fees; unit price = net cost ÷ quantity.</li>
+              <li>Cashback = the smaller of cart bill × advertised rate and the cashback cap.</li>
+              <li>EMI total = price + fees + charges + cash discount given up; annualized estimate = ((total ÷ price)<sup>12 ÷ months</sup> − 1) × 100.</li>
+              <li>Pack-size change = (new unit price − old unit price) ÷ old unit price × 100.</li>
+              <li>Cost per use = purchase cost ÷ uses; a one-time growth illustration uses amount × (1 + rate)<sup>years</sup>.</li>
+              <li>The subscription illustration adds repeated monthly or yearly contributions at its assumed rate. All results are estimates.</li>
+            </ul>
+          </div>
+          <p>More financial learning: <a class="reference-link" href="https://www.rbi.org.in/financialeducation/" target="_blank" rel="noopener noreferrer">RBI Financial Education</a> · <a class="reference-link" href="https://ncfe.org.in/" target="_blank" rel="noopener noreferrer">National Centre for Financial Education (NCFE)</a></p>
+        </div>
+      </details>
+      <details class="glass-panel rounded-[20px] p-5">
+        <summary class="cursor-pointer font-bold text-emerald-100">Glossary</summary>
+        <dl class="glossary-list mt-4 space-y-3 text-sm leading-6">
+          <div><dt>APR</dt><dd>Annual Percentage Rate: a yearly way to express the cost of borrowing, including interest and some fees.</dd></div>
+          <div><dt>BNPL</dt><dd>Buy Now, Pay Later: get an item now and pay later, sometimes in instalments.</dd></div>
+          <div><dt>Cashback</dt><dd>Money returned after a purchase, often with conditions or a maximum limit.</dd></div>
+          <div><dt>EMI</dt><dd>Equated Monthly Instalment: a regular monthly payment toward a loan or purchase plan.</dd></div>
+          <div><dt>Impulse buying</dt><dd>Buying quickly without planning, often because of excitement or pressure.</dd></div>
+          <div><dt>Shrinkflation</dt><dd>When a product becomes smaller while its price stays the same or rises.</dd></div>
+          <div><dt>Unit price</dt><dd>The cost for one standard amount, such as one gram, litre or item.</dd></div>
+        </dl>
+      </details>
+    </section>
     <footer class="footer-line mt-5 flex flex-col items-center justify-between gap-2 py-5 text-center text-[.64rem] sm:flex-row sm:text-left"><span>Grade 8 Financial Literacy PBL • Smart Consumer &amp; Value-Based Purchasing Toolkit</span><span class="text-zinc-600">Think clearly. Spend intentionally.</span></footer>
   </div>
 </body>
