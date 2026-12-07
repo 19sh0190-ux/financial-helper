@@ -1386,6 +1386,13 @@ button:focus-visible {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize, { once: true });
   else initialize();
   window.addEventListener("load", recalculateAll, { once: true });
+  window.setTimeout(() => {
+    const loadingScreen = byId("loadingScreen");
+    if (!loadingScreen) return;
+    document.body.setAttribute("aria-busy", "false");
+    loadingScreen.setAttribute("aria-hidden", "true");
+    loadingScreen.classList.add("is-loaded");
+  }, 3000);
 })();
   </script>
 </head>
